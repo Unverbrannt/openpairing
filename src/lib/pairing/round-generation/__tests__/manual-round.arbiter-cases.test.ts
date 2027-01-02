@@ -117,7 +117,7 @@ describe("SWISS — every active player in a bye row of their own", () => {
     expect(p.rounds[0].pairings).toEqual([
       { boardNumber: 1, whitePlayerId: "p1", blackPlayerId: null, result: "BYE", isManual: true },
       { boardNumber: 2, whitePlayerId: "p3", blackPlayerId: null, result: "BYE", isManual: true },
-      { boardNumber: 3, whitePlayerId: "p2", blackPlayerId: null, result: "HALF_POINT_BYE" },
+      { boardNumber: 3, whitePlayerId: "p2", blackPlayerId: null, result: "HALF_POINT_BYE", byeRequested: true },
     ]);
     expect(p.data.placeholderRoundId).toBe("R3");
     expect(excludedFindMany.mock.calls[0][0]).toMatchObject({ where: { roundId: "R3", status: { in: ["AUTO", "APPROVED"] } } });

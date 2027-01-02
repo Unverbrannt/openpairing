@@ -493,12 +493,12 @@ describe("the answer: the round as the view replaces it", () => {
   // the round GET and the colour swap: the live badge stays after the edit.
   test("each game carries its broadcast game (null when none)", async () => {
     swiss();
-    world.seed("broadcastSource", [{ id: "bs1", tournamentId: "t1", url: "https://example.org/feed", kind: "PGN_URL" }]);
-    world.seed("broadcastGame", [{ id: "bg1", sourceId: "bs1", roundId: "r1", pairingId: "pr1", status: "LIVE", pgn: "", currentFen: "" }]);
+    world.seed("broadcastSource", [{ id: "bs1", tournamentId: "t1", url: "https://example.org/feed", kind: "PGN_URL", status: "ACTIVE", interruptedAt: null }]);
+    world.seed("broadcastGame", [{ id: "bg1", sourceId: "bs1", roundId: "r1", pairingId: "pr1", status: "LIVE", moveCount: 3, boardState: null, autoEnteredAt: null, pgn: "", currentFen: "" }]);
     const res = await patch({ updates: [{ pairingId: "pr2", whitePlayerId: "p4", blackPlayerId: "p3", boardNumber: 2 }] });
     expect(res.status).toBe(200);
     const pairings = (res.body as { pairings: { id: string; broadcastGame?: unknown }[] }).pairings;
-    expect(pairings.find((p) => p.id === "pr1")!.broadcastGame).toEqual({ id: "bg1", status: "LIVE" });
+    expect(pairings.find((p) => p.id === "pr1")!.broadcastGame).toEqual({ id: "bg1", status: "LIVE", autoEntered: false });
     expect(pairings.find((p) => p.id === "pr2")!.broadcastGame).toBeNull();
   });
 });

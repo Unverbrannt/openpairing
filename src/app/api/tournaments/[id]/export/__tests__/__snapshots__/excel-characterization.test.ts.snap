@@ -51,7 +51,7 @@ exports[`Content-Type / Content-Disposition > ?type=starting-rank (SWISS) 1`] = 
 exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > KNOCKOUT: every report type 1`] = `
 {
   "body": {
-    "sha256": "b290de872622ecd883a4bb40042397f5959bfb3dd4868b28c2febfee22350bd5",
+    "sha256": "eda7f73617b43285e1c2da2c1bafff3afe715c9e21c7c8e5ade3e83a008a5fd1",
     "sheetNames": [
       "Starting Rank",
       "Alphabetical",
@@ -133,7 +133,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
 exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > KNOCKOUT: every report type except standings-2col (pins sheet order + per-round sheet names) 1`] = `
 {
   "body": {
-    "sha256": "23b1fefdf0605e74e650bed6bad06d3706fe7df2ee18a8f06d9f252657229706",
+    "sha256": "a15ab019a887fbcba861f04316eb7ce4d805c0082e7e9e04a9a113509bb0284e",
     "sheetNames": [
       "Starting Rank",
       "Alphabetical",
@@ -335,7 +335,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
 exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > ROUND_ROBIN: every report type 1`] = `
 {
   "body": {
-    "sha256": "5b45f945e77020c2a7ca177bb8d21c94bd72b1483dbb654dd46225d3a0a1611a",
+    "sha256": "c9c9a271eb98bca2d676dc29bfcdd0717ae2b53ee99e1c56f4a6ac497783ddd6",
     "sheetNames": [
       "Starting Rank",
       "Alphabetical",
@@ -400,7 +400,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
 exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > ROUND_ROBIN: every report type except standings-2col (pins sheet order + per-round sheet names) 1`] = `
 {
   "body": {
-    "sha256": "9e432160d9f3a6950ff7fd3833ecbc4cfa20d42d6d07c5ce3045f1c6791935c1",
+    "sha256": "d4ce06ce3633ab99964948c3a60734fa1f86229aa8b02c83072ad670099e1115",
     "sheetNames": [
       "Starting Rank",
       "Alphabetical",
@@ -1464,14 +1464,14 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
         ],
         [
           "C8",
-          "bye",
+          "requested bye (½)",
           null,
         ],
       ],
       "columnWidths": [
         8,
         16,
-        18,
+        19,
       ],
       "merges": [
         "A1:C1",
@@ -1777,7 +1777,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
         ],
         [
           "D8",
-          "bye",
+          "requested bye (½)",
           null,
         ],
       ],
@@ -1785,7 +1785,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
         8,
         16,
         null,
-        18,
+        19,
       ],
       "merges": [
         "A1:D1",
@@ -7661,14 +7661,14 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
         ],
         [
           "C8",
-          "bye",
+          "requested bye (½)",
           null,
         ],
       ],
       "columnWidths": [
         8,
         16,
-        18,
+        19,
       ],
       "merges": [
         "A1:C1",
@@ -7974,7 +7974,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
         ],
         [
           "D8",
-          "bye",
+          "requested bye (½)",
           null,
         ],
       ],
@@ -7982,7 +7982,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
         8,
         16,
         null,
-        18,
+        19,
       ],
       "merges": [
         "A1:D1",
@@ -21211,7 +21211,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
 exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > WAM: every report type 1`] = `
 {
   "body": {
-    "sha256": "b819a522ca2ba94c9487199fb5c390c042a876c2177baa2f986e596a10ab295b",
+    "sha256": "01009d10374b43b183726ff7f97181a37c79fd94941ff47ebdabad4fc4b3716c",
     "sheetNames": [
       "Starting Rank",
       "Alphabetical",
@@ -21276,7 +21276,7 @@ exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > 
 exports[`all-reports bulk workbook (as the bulk dialog builds it, rounds 1+2) > WAM: every report type except standings-2col (pins sheet order + per-round sheet names) 1`] = `
 {
   "body": {
-    "sha256": "e7ba11fcd07b3376f8e7e0d4c516354205483f32ffbaf87ccb990674c4510b01",
+    "sha256": "ec54fbb098d97ea116fe67996585db7a4e11798910b27c86fce85f7afae78c14",
     "sheetNames": [
       "Starting Rank",
       "Alphabetical",
@@ -21499,7 +21499,7 @@ exports[`bulk (?bulk=true&reports=<type>:2) > KNOCKOUT × official-dwz 1`] = `
 exports[`bulk (?bulk=true&reports=<type>:2) > KNOCKOUT × pairings 1`] = `
 {
   "body": {
-    "sha256": "b6136b764ebb089693a5d455559a7246f2c262f20999763657c98b553b1abb38",
+    "sha256": "b6d739ebf325939a93590e61ddf475860bad9a9500ce7ba6df15c7d5879d62cf",
     "sheetNames": [
       "Pairings Round 2",
     ],
@@ -21568,7 +21568,7 @@ exports[`bulk (?bulk=true&reports=<type>:2) > KNOCKOUT × rating-report 1`] = `
 exports[`bulk (?bulk=true&reports=<type>:2) > KNOCKOUT × results 1`] = `
 {
   "body": {
-    "sha256": "71757bf03b2c07ba39c626083e5a9d7553f9a9a176c6223f89b57c6e5d4aede0",
+    "sha256": "7d8431341dc4b043ff7e63647a8b26e6b266f800854cc4cf9f9941c49be79a5f",
     "sheetNames": [
       "Results Round 2",
     ],
@@ -22207,7 +22207,7 @@ exports[`bulk (?bulk=true&reports=<type>:2) > ROUND_ROBIN × official-dwz 1`] = 
 exports[`bulk (?bulk=true&reports=<type>:2) > ROUND_ROBIN × pairings 1`] = `
 {
   "body": {
-    "sha256": "b6136b764ebb089693a5d455559a7246f2c262f20999763657c98b553b1abb38",
+    "sha256": "b6d739ebf325939a93590e61ddf475860bad9a9500ce7ba6df15c7d5879d62cf",
     "sheetNames": [
       "Pairings Round 2",
     ],
@@ -22290,7 +22290,7 @@ exports[`bulk (?bulk=true&reports=<type>:2) > ROUND_ROBIN × rating-report 1`] =
 exports[`bulk (?bulk=true&reports=<type>:2) > ROUND_ROBIN × results 1`] = `
 {
   "body": {
-    "sha256": "71757bf03b2c07ba39c626083e5a9d7553f9a9a176c6223f89b57c6e5d4aede0",
+    "sha256": "7d8431341dc4b043ff7e63647a8b26e6b266f800854cc4cf9f9941c49be79a5f",
     "sheetNames": [
       "Results Round 2",
     ],
@@ -24443,14 +24443,14 @@ exports[`bulk (?bulk=true&reports=<type>:2) > SWISS × pairings 1`] = `
         ],
         [
           "C8",
-          "bye",
+          "requested bye (½)",
           null,
         ],
       ],
       "columnWidths": [
         8,
         16,
-        18,
+        19,
       ],
       "merges": [
         "A1:C1",
@@ -26802,7 +26802,7 @@ exports[`bulk (?bulk=true&reports=<type>:2) > SWISS × results 1`] = `
         ],
         [
           "D8",
-          "bye",
+          "requested bye (½)",
           null,
         ],
       ],
@@ -26810,7 +26810,7 @@ exports[`bulk (?bulk=true&reports=<type>:2) > SWISS × results 1`] = `
         8,
         16,
         null,
-        18,
+        19,
       ],
       "merges": [
         "A1:D1",
@@ -32579,7 +32579,7 @@ exports[`bulk (?bulk=true&reports=<type>:2) > WAM × official-dwz 1`] = `
 exports[`bulk (?bulk=true&reports=<type>:2) > WAM × pairings 1`] = `
 {
   "body": {
-    "sha256": "b6136b764ebb089693a5d455559a7246f2c262f20999763657c98b553b1abb38",
+    "sha256": "b6d739ebf325939a93590e61ddf475860bad9a9500ce7ba6df15c7d5879d62cf",
     "sheetNames": [
       "Pairings Round 2",
     ],
@@ -32662,7 +32662,7 @@ exports[`bulk (?bulk=true&reports=<type>:2) > WAM × rating-report 1`] = `
 exports[`bulk (?bulk=true&reports=<type>:2) > WAM × results 1`] = `
 {
   "body": {
-    "sha256": "71757bf03b2c07ba39c626083e5a9d7553f9a9a176c6223f89b57c6e5d4aede0",
+    "sha256": "7d8431341dc4b043ff7e63647a8b26e6b266f800854cc4cf9f9941c49be79a5f",
     "sheetNames": [
       "Results Round 2",
     ],
@@ -33749,14 +33749,14 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > b
         ],
         [
           "C8",
-          "bye",
+          "requested bye (0)",
           null,
         ],
       ],
       "columnWidths": [
         8,
         16,
-        18,
+        19,
       ],
       "merges": [
         "A1:C1",
@@ -34025,7 +34025,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > b
         ],
         [
           "D15",
-          "bye",
+          "requested bye (½)",
           null,
         ],
         [
@@ -34255,7 +34255,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > b
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -34659,7 +34659,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > b
 exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > bulk: stage sheets appended even when no table report was asked for 1`] = `
 {
   "body": {
-    "sha256": "14ea417da17b09d7492c808edb9d944d7603b44dbac494185c78aa6bcc437eda",
+    "sha256": "80de8707cc0d13c57dc02afc8bab9b0448f062ed4ffce96790df51454ad2616b",
     "sheetNames": [
       "Statistics",
       "Hauptrunde",
@@ -34964,7 +34964,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
         ],
         [
           "D15",
-          "bye",
+          "requested bye (½)",
           null,
         ],
         [
@@ -35194,7 +35194,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -35598,7 +35598,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
 exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > single ?type=pairings is unaffected by the pipeline 1`] = `
 {
   "body": {
-    "sha256": "944d2fe36bb32b3a0faaad281b1af791ba375f5303e48eac2327fb08fea0a574",
+    "sha256": "b2ef84d8be9d8ff378ae5cc74a972c516699441feff9c06983188b88ce488a82",
     "sheetNames": [
       "Pairings Round 3",
     ],
@@ -35872,7 +35872,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
         ],
         [
           "D15",
-          "bye",
+          "requested bye (½)",
           null,
         ],
         [
@@ -36102,7 +36102,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -36506,7 +36506,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
 exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > single ?type=results is unaffected by the pipeline 1`] = `
 {
   "body": {
-    "sha256": "55beeb5d7f2bc403cc7aa876199713d0c71bb0fb97f158493b37794cdfc250d7",
+    "sha256": "3458586fa4537181c8eca48d5904218c540022f5dd47487e8c2b321721063f3b",
     "sheetNames": [
       "Results Round 3",
     ],
@@ -36780,7 +36780,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
         ],
         [
           "D15",
-          "bye",
+          "requested bye (½)",
           null,
         ],
         [
@@ -37010,7 +37010,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -37673,7 +37673,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
         ],
         [
           "D15",
-          "bye",
+          "requested bye (½)",
           null,
         ],
         [
@@ -37903,7 +37903,7 @@ exports[`multi-stage pipeline > 'KNOCKOUT → PLACEMENT_BRACKET (KO-firs…' > s
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -38781,14 +38781,14 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > bulk: flat tables skipped
         ],
         [
           "C8",
-          "bye",
+          "requested bye (0)",
           null,
         ],
       ],
       "columnWidths": [
         8,
         16,
-        18,
+        19,
       ],
       "merges": [
         "A1:C1",
@@ -39281,7 +39281,7 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > bulk: flat tables skipped
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -39685,7 +39685,7 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > bulk: flat tables skipped
 exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > bulk: stage sheets appended even when no table report was asked for 1`] = `
 {
   "body": {
-    "sha256": "a2776cd7ed89e17e67b07fb1b486146dfe28d817a929f14e8d8cbbb7c3062569",
+    "sha256": "8a99fc8e26e9b61847802819e49b4060686c52e642af51812845d29ba9177509",
     "sheetNames": [
       "Statistics",
       "Vorrunde",
@@ -40214,7 +40214,7 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > single ?type=crosstable �
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -40618,7 +40618,7 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > single ?type=crosstable �
 exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > single ?type=pairings is unaffected by the pipeline 1`] = `
 {
   "body": {
-    "sha256": "944d2fe36bb32b3a0faaad281b1af791ba375f5303e48eac2327fb08fea0a574",
+    "sha256": "b2ef84d8be9d8ff378ae5cc74a972c516699441feff9c06983188b88ce488a82",
     "sheetNames": [
       "Pairings Round 3",
     ],
@@ -41116,7 +41116,7 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > single ?type=progress →
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -41520,7 +41520,7 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > single ?type=progress →
 exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > single ?type=results is unaffected by the pipeline 1`] = `
 {
   "body": {
-    "sha256": "55beeb5d7f2bc403cc7aa876199713d0c71bb0fb97f158493b37794cdfc250d7",
+    "sha256": "3458586fa4537181c8eca48d5904218c540022f5dd47487e8c2b321721063f3b",
     "sheetNames": [
       "Results Round 3",
     ],
@@ -42018,7 +42018,7 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > single ?type=standings �
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -42905,7 +42905,7 @@ exports[`multi-stage pipeline > 'SWISS → KNOCKOUT' > single ?type=standings-2c
         ],
         [
           "D9",
-          "bye",
+          "requested bye (0)",
           null,
         ],
         [
@@ -47760,7 +47760,7 @@ exports[`round handling > KNOCKOUT: explicit round=1 and the unplayed round 3 1`
   },
   "pairings:3": {
     "body": {
-      "sha256": "944d2fe36bb32b3a0faaad281b1af791ba375f5303e48eac2327fb08fea0a574",
+      "sha256": "b2ef84d8be9d8ff378ae5cc74a972c516699441feff9c06983188b88ce488a82",
       "sheetNames": [
         "Pairings Round 3",
       ],
@@ -47784,7 +47784,7 @@ exports[`round handling > KNOCKOUT: explicit round=1 and the unplayed round 3 1`
   },
   "results:3": {
     "body": {
-      "sha256": "55beeb5d7f2bc403cc7aa876199713d0c71bb0fb97f158493b37794cdfc250d7",
+      "sha256": "3458586fa4537181c8eca48d5904218c540022f5dd47487e8c2b321721063f3b",
       "sheetNames": [
         "Results Round 3",
       ],
@@ -48356,7 +48356,7 @@ exports[`round handling > ROUND_ROBIN: explicit round=1 and the unplayed round 3
   },
   "pairings:3": {
     "body": {
-      "sha256": "944d2fe36bb32b3a0faaad281b1af791ba375f5303e48eac2327fb08fea0a574",
+      "sha256": "b2ef84d8be9d8ff378ae5cc74a972c516699441feff9c06983188b88ce488a82",
       "sheetNames": [
         "Pairings Round 3",
       ],
@@ -48380,7 +48380,7 @@ exports[`round handling > ROUND_ROBIN: explicit round=1 and the unplayed round 3
   },
   "results:3": {
     "body": {
-      "sha256": "55beeb5d7f2bc403cc7aa876199713d0c71bb0fb97f158493b37794cdfc250d7",
+      "sha256": "3458586fa4537181c8eca48d5904218c540022f5dd47487e8c2b321721063f3b",
       "sheetNames": [
         "Results Round 3",
       ],
@@ -50185,14 +50185,14 @@ exports[`round handling > SWISS: explicit round=1 and the unplayed round 3 1`] =
           ],
           [
             "C8",
-            "bye",
+            "requested bye (0)",
             null,
           ],
         ],
         "columnWidths": [
           8,
           16,
-          18,
+          19,
         ],
         "merges": [
           "A1:C1",
@@ -50514,7 +50514,7 @@ exports[`round handling > SWISS: explicit round=1 and the unplayed round 3 1`] =
           ],
           [
             "D8",
-            "bye",
+            "requested bye (0)",
             null,
           ],
         ],
@@ -50522,7 +50522,7 @@ exports[`round handling > SWISS: explicit round=1 and the unplayed round 3 1`] =
           8,
           16,
           null,
-          18,
+          19,
         ],
         "merges": [
           "A1:D1",
@@ -53543,7 +53543,7 @@ exports[`round handling > WAM: explicit round=1 and the unplayed round 3 1`] = `
   },
   "pairings:3": {
     "body": {
-      "sha256": "944d2fe36bb32b3a0faaad281b1af791ba375f5303e48eac2327fb08fea0a574",
+      "sha256": "b2ef84d8be9d8ff378ae5cc74a972c516699441feff9c06983188b88ce488a82",
       "sheetNames": [
         "Pairings Round 3",
       ],
@@ -53567,7 +53567,7 @@ exports[`round handling > WAM: explicit round=1 and the unplayed round 3 1`] = `
   },
   "results:3": {
     "body": {
-      "sha256": "55beeb5d7f2bc403cc7aa876199713d0c71bb0fb97f158493b37794cdfc250d7",
+      "sha256": "3458586fa4537181c8eca48d5904218c540022f5dd47487e8c2b321721063f3b",
       "sheetNames": [
         "Results Round 3",
       ],
@@ -53797,7 +53797,7 @@ exports[`single report (?type=, default round = last COMPLETED round) > KNOCKOUT
 exports[`single report (?type=, default round = last COMPLETED round) > KNOCKOUT × pairings 1`] = `
 {
   "body": {
-    "sha256": "b6136b764ebb089693a5d455559a7246f2c262f20999763657c98b553b1abb38",
+    "sha256": "b6d739ebf325939a93590e61ddf475860bad9a9500ce7ba6df15c7d5879d62cf",
     "sheetNames": [
       "Pairings Round 2",
     ],
@@ -53866,7 +53866,7 @@ exports[`single report (?type=, default round = last COMPLETED round) > KNOCKOUT
 exports[`single report (?type=, default round = last COMPLETED round) > KNOCKOUT × results 1`] = `
 {
   "body": {
-    "sha256": "71757bf03b2c07ba39c626083e5a9d7553f9a9a176c6223f89b57c6e5d4aede0",
+    "sha256": "7d8431341dc4b043ff7e63647a8b26e6b266f800854cc4cf9f9941c49be79a5f",
     "sheetNames": [
       "Results Round 2",
     ],
@@ -54505,7 +54505,7 @@ exports[`single report (?type=, default round = last COMPLETED round) > ROUND_RO
 exports[`single report (?type=, default round = last COMPLETED round) > ROUND_ROBIN × pairings 1`] = `
 {
   "body": {
-    "sha256": "b6136b764ebb089693a5d455559a7246f2c262f20999763657c98b553b1abb38",
+    "sha256": "b6d739ebf325939a93590e61ddf475860bad9a9500ce7ba6df15c7d5879d62cf",
     "sheetNames": [
       "Pairings Round 2",
     ],
@@ -54588,7 +54588,7 @@ exports[`single report (?type=, default round = last COMPLETED round) > ROUND_RO
 exports[`single report (?type=, default round = last COMPLETED round) > ROUND_ROBIN × results 1`] = `
 {
   "body": {
-    "sha256": "71757bf03b2c07ba39c626083e5a9d7553f9a9a176c6223f89b57c6e5d4aede0",
+    "sha256": "7d8431341dc4b043ff7e63647a8b26e6b266f800854cc4cf9f9941c49be79a5f",
     "sheetNames": [
       "Results Round 2",
     ],
@@ -56741,14 +56741,14 @@ exports[`single report (?type=, default round = last COMPLETED round) > SWISS ×
         ],
         [
           "C8",
-          "bye",
+          "requested bye (½)",
           null,
         ],
       ],
       "columnWidths": [
         8,
         16,
-        18,
+        19,
       ],
       "merges": [
         "A1:C1",
@@ -59100,7 +59100,7 @@ exports[`single report (?type=, default round = last COMPLETED round) > SWISS ×
         ],
         [
           "D8",
-          "bye",
+          "requested bye (½)",
           null,
         ],
       ],
@@ -59108,7 +59108,7 @@ exports[`single report (?type=, default round = last COMPLETED round) > SWISS ×
         8,
         16,
         null,
-        18,
+        19,
       ],
       "merges": [
         "A1:D1",
@@ -64877,7 +64877,7 @@ exports[`single report (?type=, default round = last COMPLETED round) > WAM × o
 exports[`single report (?type=, default round = last COMPLETED round) > WAM × pairings 1`] = `
 {
   "body": {
-    "sha256": "b6136b764ebb089693a5d455559a7246f2c262f20999763657c98b553b1abb38",
+    "sha256": "b6d739ebf325939a93590e61ddf475860bad9a9500ce7ba6df15c7d5879d62cf",
     "sheetNames": [
       "Pairings Round 2",
     ],
@@ -64960,7 +64960,7 @@ exports[`single report (?type=, default round = last COMPLETED round) > WAM × r
 exports[`single report (?type=, default round = last COMPLETED round) > WAM × results 1`] = `
 {
   "body": {
-    "sha256": "71757bf03b2c07ba39c626083e5a9d7553f9a9a176c6223f89b57c6e5d4aede0",
+    "sha256": "7d8431341dc4b043ff7e63647a8b26e6b266f800854cc4cf9f9941c49be79a5f",
     "sheetNames": [
       "Results Round 2",
     ],

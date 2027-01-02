@@ -16,6 +16,7 @@ import { describe, test, expect, vi, beforeAll, afterAll } from "vitest";
  * stage).
  */
 
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: async () => "v1" }));
 vi.mock("@/lib/db", async () => ({
   db: (await import("@/test/report-page-harness")).fakeDb,
 }));

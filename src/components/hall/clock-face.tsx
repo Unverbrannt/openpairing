@@ -18,29 +18,13 @@ export function useClockWords() {
   };
 }
 
-/** The countdown to the round, then the grace period. `full`: fills its box; else one line. */
-export function ClockFace({ clock, now, full = false }: { clock: RoundClock; now: number; full?: boolean }) {
+/** The countdown to the round, then the grace period, in one line. */
+export function ClockFace({ clock, now }: { clock: RoundClock; now: number }) {
   const words = useClockWords()(clock, now);
-  const t = useTranslations("clock");
-  const colours = COLOURS[words.phase];
-  if (!full) {
-    return (
-      <span data-testid="clock" data-phase={words.phase} style={{ ...colours, display: "inline-flex", alignItems: "baseline", gap: "0.5em", padding: "0 0.5em", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-        <span style={{ fontSize: "0.6em", fontWeight: 400 }}>{words.pausedText ? `${words.title} (${words.pausedText})` : words.title}</span>
-        {words.time !== null && <span data-testid="clock-time">{words.time}</span>}
-      </span>
-    );
-  }
   return (
-    <div data-testid="clock" data-phase={words.phase} style={{ ...colours, position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "2vh", textAlign: "center", fontWeight: 700 }}>
-      <div style={{ fontSize: words.time === null ? "min(16vh, 9vw)" : "min(9vh, 6vw)", lineHeight: 1.15 }}>{words.title}</div>
-      {words.time !== null && (
-        <div data-testid="clock-time" style={{ fontSize: words.time.length > 5 ? "min(42vh, 21vw)" : "min(52vh, 30vw)", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
-          {words.time}
-        </div>
-      )}
-      {words.pausedText && <div style={{ fontSize: "min(7vh, 5vw)" }}>{words.pausedText}</div>}
-      {words.phase !== "before" && <div style={{ fontSize: "min(4vh, 3vw)", fontWeight: 400 }}>{t("roundGrace", { round: clock.round, minutes: clock.graceMinutes })}</div>}
-    </div>
+    <span data-testid="clock" data-phase={words.phase} style={{ ...COLOURS[words.phase], display: "inline-flex", alignItems: "baseline", gap: "0.5em", padding: "0 0.5em", borderRadius: "0.25em", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+      <span style={{ fontSize: "0.6em", fontWeight: 400 }}>{words.pausedText ? `${words.title} (${words.pausedText})` : words.title}</span>
+      {words.time !== null && <span data-testid="clock-time">{words.time}</span>}
+    </span>
   );
 }

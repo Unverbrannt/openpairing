@@ -1,6 +1,10 @@
 /** Internals shared by the kiosk snapshot builders. */
+import { gamesAsOf } from "@/lib/broadcast/states";
+import type { BroadcastView } from "@/lib/broadcast/view";
+import { shownGameByLink } from "@/lib/broadcast/linked";
 import { db } from "@/lib/db";
 import { encounterScoreLabel } from "@/lib/encounter/display";
+import { isLiveBoard, isPublicBoard, PHASE_SELECT } from "@/lib/broadcast/phase";
 import type { KioskLiveGameRef } from "./types";
 
 export const now = () => new Date().toISOString();
@@ -19,6 +23,7 @@ export async function fetchTournamentMeta(tournamentId: string) {
       name: true,
       type: true,
       rounds: true,
+      rrMode: true,
       koBracketFormat: true,
       koGrandFinalMode: true,
       ratedFide: true,
@@ -31,6 +36,8 @@ export async function fetchTournamentMeta(tournamentId: string) {
       // labelled "Viertelfinale", not "Runde 5").
       koTotalRounds: true,
       isMatch: true,
+      // Live games and their results reach the public this late (broadcast/view.ts).
+      broadcastDelayMinutes: true,
       // Team leagues: a division table's promotion / relegation zones.
       promotionSlots: true,
       relegationSlots: true,
@@ -52,16 +59,13 @@ export async function fetchTournamentMeta(tournamentId: string) {
 }
 
 /** Matched broadcast games of a round, keyed by pairingId/boardPairingId. */
-export async function liveGameRefsForRound(roundId: string): Promise<Map<string, KioskLiveGameRef>> {
-  const games = await db.broadcastGame.findMany({
+export async function liveGameRefsForRound(roundId: string, view: BroadcastView): Promise<Map<string, KioskLiveGameRef>> {
+  const rows = await db.broadcastGame.findMany({
     where: { roundId, OR: [{ pairingId: { not: null } }, { boardPairingId: { not: null } }] },
-    select: { id: true, status: true, pairingId: true, boardPairingId: true },
+    orderBy: { gameNo: "asc" },
+    select: { id: true, ...PHASE_SELECT, pairingId: true, boardPairingId: true, stateAt: true },
   });
-  const map = new Map<string, KioskLiveGameRef>();
-  for (const g of games) {
-    const ref = { id: g.id, live: g.status === "LIVE" };
-    if (g.pairingId) map.set(g.pairingId, ref);
-    if (g.boardPairingId) map.set(g.boardPairingId, ref);
-  }
-  return map;
+  const games = (await gamesAsOf(rows, view.cutoff)).filter(isPublicBoard);
+  const shown = shownGameByLink(games, (g) => g.pairingId ?? g.boardPairingId);
+  return new Map([...shown].map(([id, g]) => [id, { id: g.id, live: isLiveBoard(g) }]));
 }

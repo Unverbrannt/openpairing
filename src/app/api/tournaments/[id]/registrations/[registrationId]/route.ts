@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
@@ -16,6 +17,7 @@ import { createAutoBackup } from "@/lib/backup";
 import { ackSearchParams, parseAcknowledgements } from "@/lib/blocks/acks";
 import { revokeFideMode } from "@/lib/fide-mode";
 import { insertLateEntryByes, lockMissedRounds, type MissedRoundChange } from "@/lib/late-entry/apply";
+import { takeRegistrationByes } from "@/lib/byes/store";
 import { fillFreedPlaces, noteWaitlist } from "@/lib/registration/waitlist";
 import { nextStartingRank } from "@/lib/starting-rank";
 import { decideLateEntry } from "@/lib/late-entry/check";
@@ -163,6 +165,7 @@ export const PATCH = route<Params>(
         where: { id: registrationId },
         data: { status: "APPROVED", playerId: player.id },
       });
+      await takeRegistrationByes(id, player.id, registration.playerData);
 
       await logAudit({
         tournamentId: id,
@@ -201,6 +204,7 @@ export const PATCH = route<Params>(
         ),
       });
 
+      await keepStartingOrder(id);
       const notice = await noticePayload(decision.notice, id);
       return NextResponse.json({
         status: "APPROVED",

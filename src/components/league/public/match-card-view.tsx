@@ -9,6 +9,7 @@
  */
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { PlayerName } from "@/components/pairing/player-card";
 import { getFormat } from "@/i18n/get-format";
 import type { MatchCard, CardPlayer } from "@/lib/league/match-card";
 import { LEAGUE_TIME_ZONE } from "@/lib/league/match-facts";
@@ -19,7 +20,7 @@ function PlayerCell({ player, empty }: { player: CardPlayer | null; empty: strin
   return (
     <span>
       {player.title && <span className="font-semibold" style={{ marginRight: 4 }}>{player.title}</span>}
-      {player.name}
+      <PlayerName id={player.playerId} name={player.name} />
       {player.rating > 0 && <span className="text-muted-foreground" style={{ marginLeft: 6 }}>({player.rating})</span>}
     </span>
   );

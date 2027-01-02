@@ -46,6 +46,7 @@ describe("getPublicTabs", () => {
       "games",
       "crosstable",
       "players",
+      "statistics",
       "upsets",
       "photos",
       "activity",

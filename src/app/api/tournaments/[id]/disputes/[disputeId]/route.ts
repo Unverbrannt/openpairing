@@ -1,3 +1,4 @@
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { NextResponse } from "next/server";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
@@ -178,6 +179,7 @@ export const PATCH = route<Params>(
       await syncTournamentStatus(id);
     }
     if (dispute.pairing) await syncKoTiebreaks(id, dispute.pairing.round.roundNumber);
+    if (roundNumber !== null) await broadcastFollowsResults(id, roundNumber);
     if (completed && roundNumber !== null) fireNextRoundPaired(id, roundNumber);
     const change = reportChange as DirectorEntryReportChange | null;
     if (change?.after === "APPROVED") {

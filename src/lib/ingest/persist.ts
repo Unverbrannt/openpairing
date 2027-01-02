@@ -3,6 +3,7 @@
 // route, the URL-ingest route, and later the cron connectors all converge on
 // ONE creation transaction — guaranteeing every ingest path is identical.
 
+import { followsRating } from "@/lib/seeding/auto-order";
 import { db } from "@/lib/db";
 import { tournamentFormSchema, type TournamentFormValues } from "@/lib/validations/tournament";
 import type { Prisma, TournamentStatus } from "@/generated/prisma/client";
@@ -98,7 +99,7 @@ export function createImportedTournament(
   validatedTournament: TournamentFormValues,
   status: TournamentStatus,
   ctx: IngestContext,
-  extra: { allBoardsSameColor?: boolean } = {},
+  extra: { allBoardsSameColor?: boolean; sortStartRankAuto?: boolean } = {},
 ) {
   return tx.tournament.create({
     data: {
@@ -123,7 +124,9 @@ export async function persistTrfImportInput(
 
   const created = await db.$transaction(
     async (tx) => {
-      const tournament = await createImportedTournament(tx, validatedTournament, input.inferredStatus, ctx);
+      const tournament = await createImportedTournament(tx, validatedTournament, input.inferredStatus, ctx, {
+        sortStartRankAuto: followsRating(input.players.map(importPlayerData), validatedTournament.sortingDisplay),
+      });
 
       const pairingNumberToPlayerId = new Map<number, string>();
       for (const p of input.players) {

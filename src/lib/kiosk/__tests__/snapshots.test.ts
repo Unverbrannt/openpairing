@@ -1,6 +1,12 @@
 /// <reference types="vitest/globals" />
+import { finishedRounds } from "@/test/mocks/rounds";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+// What the rating columns are named after (src/lib/rating-lists/used-rating.ts): its own tests.
+vi.mock("@/lib/rating-lists/load-used-ratings", async () => {
+  const { usedRatings } = await vi.importActual<typeof import("@/lib/rating-lists/used-rating")>("@/lib/rating-lists/used-rating");
+  return { loadUsedRatings: async () => usedRatings([], { sortingDisplay: "NATIONAL_RATING", fideRatingType: null }) };
+});
 vi.mock("@/lib/db", () => ({
   db: {
     tournament: { findUnique: vi.fn() },
@@ -83,6 +89,8 @@ beforeEach(() => {
 });
 
 describe("getStandingsSnapshot", () => {
+  beforeEach(() => void mockRounds.mockImplementation(finishedRounds([]) as never));
+
   it("returns a wam variant with per-group rows/columns/flags", async () => {
     mockTournament.mockResolvedValue(baseMeta({ type: "WAM" }) as never);
     mockCalcWam.mockResolvedValue({
@@ -128,17 +136,16 @@ describe("getStandingsSnapshot", () => {
     expect(snap.groups[1].rows).toEqual([]);
   });
 
-  it("does not hit round/calculateStandings machinery for wam (short-circuits before round lookup)", async () => {
+  it("does not hit calculateStandings machinery for wam", async () => {
     mockTournament.mockResolvedValue(baseMeta({ type: "WAM" }) as never);
     mockCalcWam.mockResolvedValue({ groups: [] } as never);
     await getStandingsSnapshot("t1");
-    expect(mockRounds).not.toHaveBeenCalled();
     expect(mockCalcStandings).not.toHaveBeenCalled();
   });
 
   it("returns empty individual rows when no round has completed and none is explicitly requested", async () => {
     mockTournament.mockResolvedValue(baseMeta() as never);
-    mockRounds.mockResolvedValue([] as never);
+    mockRounds.mockImplementation(finishedRounds([]) as never);
 
     const snap = await getStandingsSnapshot("t1");
     if (snap.variant !== "individual") throw new Error("expected individual");
@@ -150,7 +157,7 @@ describe("getStandingsSnapshot", () => {
 
   it("returns empty team rows when no round has completed", async () => {
     mockTournament.mockResolvedValue(baseMeta({ type: "SWISS_TEAM" }) as never);
-    mockRounds.mockResolvedValue([] as never);
+    mockRounds.mockImplementation(finishedRounds([]) as never);
 
     const snap = await getStandingsSnapshot("t1");
     expect(snap.variant).toBe("team");
@@ -162,7 +169,7 @@ describe("getStandingsSnapshot", () => {
 
   it("defaults to the latest COMPLETED round when upToRound is omitted", async () => {
     mockTournament.mockResolvedValue(baseMeta() as never);
-    mockRounds.mockResolvedValue([{ roundNumber: 2 }, { roundNumber: 5 }] as never);
+    mockRounds.mockImplementation(finishedRounds([{ roundNumber: 2 }, { roundNumber: 5 }]) as never);
     mockCalcStandings.mockResolvedValue({
       rows: [],
       tiebreakColumns: [],
@@ -177,7 +184,7 @@ describe("getStandingsSnapshot", () => {
 
   it("honors an explicit upToRound over the latest completed round", async () => {
     mockTournament.mockResolvedValue(baseMeta() as never);
-    mockRounds.mockResolvedValue([{ roundNumber: 2 }, { roundNumber: 5 }] as never);
+    mockRounds.mockImplementation(finishedRounds([{ roundNumber: 2 }, { roundNumber: 5 }]) as never);
     mockCalcStandings.mockResolvedValue({
       rows: [],
       tiebreakColumns: [],
@@ -192,7 +199,7 @@ describe("getStandingsSnapshot", () => {
 
   it("sets tiebreaksDroppedUnrated=true only when droppedTiebreaks is non-empty (individual)", async () => {
     mockTournament.mockResolvedValue(baseMeta() as never);
-    mockRounds.mockResolvedValue([{ roundNumber: 1 }] as never);
+    mockRounds.mockImplementation(finishedRounds([{ roundNumber: 1 }]) as never);
     mockCalcStandings.mockResolvedValue({
       rows: [],
       tiebreakColumns: [],
@@ -206,7 +213,7 @@ describe("getStandingsSnapshot", () => {
 
   it("builds a team snapshot with mapped rows/tiebreak columns for an explicit round", async () => {
     mockTournament.mockResolvedValue(baseMeta({ type: "RR_TEAM" }) as never);
-    mockRounds.mockResolvedValue([{ roundNumber: 3 }] as never);
+    mockRounds.mockImplementation(finishedRounds([{ roundNumber: 3 }]) as never);
     mockCalcTeamStandings.mockResolvedValue({
       rows: [
         {
@@ -379,7 +386,7 @@ describe("getPairingsSnapshot", () => {
       },
     ] as never);
     mockBroadcastGames.mockResolvedValue([
-      { id: "bg1", status: "LIVE", pairingId: "pairing1", boardPairingId: null },
+      { id: "bg1", status: "LIVE", moveCount: 12, pairingId: "pairing1", boardPairingId: null },
     ] as never);
 
     const snap = await getPairingsSnapshot("t1");
@@ -422,7 +429,7 @@ describe("getPairingsSnapshot", () => {
       },
     ] as never);
     mockBroadcastGames.mockResolvedValue([
-      { id: "bg1", status: "FINISHED", pairingId: "pairing1", boardPairingId: null },
+      { id: "bg1", status: "FINISHED", moveCount: 12, pairingId: "pairing1", boardPairingId: null },
     ] as never);
 
     const snap = await getPairingsSnapshot("t1");
@@ -469,7 +476,7 @@ describe("getPairingsSnapshot", () => {
       },
     ] as never);
     mockBroadcastGames.mockResolvedValue([
-      { id: "bg1", status: "LIVE", pairingId: null, boardPairingId: "bp1" },
+      { id: "bg1", status: "LIVE", moveCount: 12, pairingId: null, boardPairingId: "bp1" },
     ] as never);
 
     const snap = await getPairingsSnapshot("t1");
@@ -665,9 +672,7 @@ describe("getCrosstableSnapshot", () => {
 
   it("builds an individual crosstable from the latest completed round", async () => {
     mockTournament.mockResolvedValue(baseMeta() as never);
-    mockRounds
-      .mockResolvedValueOnce([{ roundNumber: 1 }, { roundNumber: 4 }] as never) // completedRounds lookup
-      .mockResolvedValueOnce([{ roundNumber: 1, pairings: [] }, { roundNumber: 4, pairings: [] }] as never); // roundsData lookup
+    mockRounds.mockImplementation(finishedRounds([{ roundNumber: 1, pairings: [] }, { roundNumber: 4, pairings: [] }]) as never);
     mockCalcStandings.mockResolvedValue({ rows: [], tiebreakColumns: [] } as never);
 
     const snap = await getCrosstableSnapshot("t1");
@@ -680,9 +685,7 @@ describe("getCrosstableSnapshot", () => {
 
   it("builds a team crosstable from the latest completed round", async () => {
     mockTournament.mockResolvedValue(baseMeta({ type: "RR_TEAM" }) as never);
-    mockRounds
-      .mockResolvedValueOnce([{ roundNumber: 2 }] as never)
-      .mockResolvedValueOnce([{ roundNumber: 2, teamPairings: [] }] as never);
+    mockRounds.mockImplementation(finishedRounds([{ roundNumber: 2, teamPairings: [] }]) as never);
     mockCalcTeamStandings.mockResolvedValue({ rows: [], tiebreakColumns: [] } as never);
 
     const snap = await getCrosstableSnapshot("t1");
@@ -789,7 +792,7 @@ describe("getKoBracketSnapshot", () => {
       },
     ] as never);
     mockBroadcastGames.mockResolvedValue([
-      { id: "bg1", status: "LIVE", pairingId: null, boardPairingId: "bp1" },
+      { id: "bg1", status: "LIVE", moveCount: 12, pairingId: null, boardPairingId: "bp1" },
     ] as never);
 
     const snap = await getKoBracketSnapshot("t1");

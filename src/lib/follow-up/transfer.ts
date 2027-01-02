@@ -4,6 +4,7 @@
  * director changed there), who is not assigned any more is taken out, and
  * entrants added there by hand stay, seeded last.
  */
+import { keepOrderByHand } from "@/lib/seeding/auto-order";
 import type { Player, Prisma, Tournament } from "@/generated/prisma/client";
 import { compareSortKeys, getSortKey } from "@/lib/player-sorting";
 import { newRowId } from "@/lib/row-id";
@@ -93,6 +94,7 @@ async function fillPlayers(tx: Tx, sourceId: string, target: Tournament, entrant
     const key = getSortKey(target.sortingDisplay);
     order = [...order].sort((a, b) => compareSortKeys(key(source.get(a.id)!), key(source.get(b.id)!)));
   }
+  else await keepOrderByHand(tx, target.id);
   const map: Record<string, string> = {};
   const rows: Prisma.PlayerCreateManyInput[] = [];
   for (const [i, e] of order.entries()) {

@@ -21,11 +21,14 @@ export interface WallBadge {
 export async function BadgesWall({
   badges,
   tournaments,
+  without = [],
 }: {
   badges: WallBadge[];
   tournaments: Array<{ tournamentId: string; tournamentName: string }>;
+  /** Shown elsewhere on the page already. */
+  without?: readonly BadgeType[];
 }) {
-  const shown = shownBadges(badges);
+  const shown = shownBadges(badges).filter((b) => !without.includes(b.type));
   if (shown.length === 0) return null;
   const t = await getTranslations("badges");
   const names = new Map(tournaments.map((x) => [x.tournamentId, x.tournamentName]));

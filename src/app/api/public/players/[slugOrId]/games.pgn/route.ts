@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
 import { clubRowNotFound } from "@/lib/api/club-rating";
 import { route } from "@/lib/api/route";
+import { profileView } from "@/lib/profile/audience";
 import { filterGames, readGameFilters } from "@/lib/profile/game-filter";
 import { loadProfileGames } from "@/lib/profile/games";
 import { resolvePlayerProfile } from "@/lib/public/resolve-player-profile";
 
 type Params = { slugOrId: string };
 
-/** A profile's games as one PGN: the filters of its page, or one game (`?game=`). A hidden profile: 404. */
+/** A profile's games as one PGN: the filters of its page, or one game (`?game=`). A hidden profile, or games this visitor may not see: 404. */
 export const GET = route<Params>("GET /api/public/players/[slugOrId]/games.pgn", { ns: "common" }, async (request, { slugOrId }) => {
   const resolved = await resolvePlayerProfile(slugOrId);
   if (!resolved) return clubRowNotFound();
+  const key = resolved.kind === "canonical" ? resolved.profile.profileKey : resolved.profileKey;
+  if (!(await profileView(key)).games) return clubRowNotFound();
   const query = new URL(request.url).searchParams;
-  const all = await loadProfileGames(resolved.kind === "canonical" ? resolved.profile.profileKey : resolved.profileKey);
+  const all = await loadProfileGames(key);
   const one = query.get("game");
   const games = one ? all.filter((g) => g.id === one) : filterGames(all, readGameFilters((name) => query.get(name)));
   return new NextResponse(games.map((g) => `${g.pgn.trimEnd()}\n`).join("\n"), {

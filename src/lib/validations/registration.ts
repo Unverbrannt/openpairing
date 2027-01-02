@@ -56,6 +56,8 @@ export const registrationFormSchema = z.object({
   acceptedPrivacyVersion: z.string().optional(),
   photoConsent: z.boolean().optional(),
   profileConsent: z.boolean().optional(),
+  // Rounds the player sits out (src/lib/byes/rules.ts); become byes on approval.
+  byeRounds: z.array(z.number().int().min(1).max(50)).max(50).optional(),
 });
 
 export type RegistrationFormValues = z.infer<typeof registrationFormSchema>;

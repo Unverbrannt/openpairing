@@ -1,4 +1,5 @@
 /** What the slips of a round print (`slips.ts`), for all seven tournament types. */
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import { db } from "@/lib/db";
 import { ENCOUNTER_SELECT, encounterConfigOfRound } from "@/lib/encounter/config";
 import { getPairingsSnapshot } from "@/lib/kiosk/snapshots";
@@ -36,7 +37,7 @@ const roster = (team: { members: { playerId: string }[] } | null) => new Set(tea
 /** The round's slips (default: the current round); null = no round is paired. */
 export async function loadPrintSlips(tournamentId: string, round?: number): Promise<PrintSlips | null> {
   const [snapshot, rounds, tournament] = await Promise.all([
-    getPairingsSnapshot(tournamentId, round, { everyStage: true }),
+    getPairingsSnapshot(tournamentId, round, { everyStage: true, view: LIVE_VIEW }),
     db.round.findMany({
       where: { tournamentId, status: { in: ["PAIRED", "IN_PROGRESS", "COMPLETED"] } },
       orderBy: { roundNumber: "asc" },

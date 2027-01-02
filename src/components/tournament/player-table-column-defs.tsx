@@ -1,3 +1,5 @@
+import { RatingMark } from "@/components/rating/rating-mark";
+import { FIDE_LIST_NAME, fideListOf, readFideRatings } from "@/lib/rating-lists/used-rating";
 import { PlayerName } from "@/components/pairing/player-card";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp } from "lucide-react";
@@ -17,6 +19,13 @@ import type { Player, PlayerColumnsContext } from "./player-table-types";
  */
 export function buildPlayerColumns(ctx: PlayerColumnsContext): ColumnDef<Player>[] {
   const { t, tc, canMove, hasRounds, isSchoolTournament } = ctx;
+  const own = fideListOf(ctx.fideRatingType);
+  const list = FIDE_LIST_NAME[own];
+  const intLabel = hasRounds ? t("intRatingStart", { list }) : list;
+  const markOf = (p: Player) => {
+    const from = p.ratingInternational > 0 ? readFideRatings(p.fideRatings)?.used : null;
+    return from && from !== own ? from : null;
+  };
   return [
     ...(canMove
       ? [
@@ -157,27 +166,39 @@ export function buildPlayerColumns(ctx: PlayerColumnsContext): ColumnDef<Player>
     {
       id: "ratingInternationalStart",
       accessorFn: (row) => startInt(row),
-      meta: { label: hasRounds ? t("intRatingStart") : t("rtgInt") },
+      meta: { label: intLabel },
       header: ({ column }) => (
         <SortHeader
-          label={hasRounds ? t("intRatingStart") : t("rtgInt")}
+          label={intLabel}
           title={hasRounds ? tc("ratingCurrentVsStartTooltip") : undefined}
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         />
       ),
       cell: ({ row }) => (
-        <span className="num right">{startInt(row.original)}</span>
+        <span className="num right">{startInt(row.original)}<RatingMark from={markOf(row.original)} /></span>
       ),
     },
+    ...(ctx.ratingLists ?? [])
+      .filter((l) => l !== own)
+      .map((l): ColumnDef<Player> => {
+        const rating = (p: Player) => readFideRatings(p.fideRatings)?.ratings[l] ?? 0;
+        return {
+          id: `rating-${l}`,
+          accessorFn: rating,
+          meta: { label: FIDE_LIST_NAME[l] },
+          header: ({ column }) => <SortHeader label={FIDE_LIST_NAME[l]} onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} />,
+          cell: ({ row }) => <span className="num right">{rating(row.original) || "—"}</span>,
+        };
+      }),
     ...(hasRounds
       ? [
           {
             id: "ratingInternationalCurrent",
             accessorFn: (row: Player) => row.ratingInternational,
-            meta: { label: t("intRatingCurrent"), nonFideSort: true },
+            meta: { label: t("intRatingCurrent", { list }), nonFideSort: true },
             header: ({ column }) => (
               <SortHeader
-                label={t("intRatingCurrent")}
+                label={t("intRatingCurrent", { list })}
                 title={tc("ratingCurrentTooltip")}
                 onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
               />

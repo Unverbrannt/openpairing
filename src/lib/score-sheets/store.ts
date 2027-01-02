@@ -203,9 +203,9 @@ export interface PublishedGame {
   pgn: string;
 }
 
-/** The confirmed games. Both players confirmed one: the sheet confirmed last. */
-export async function loadPublishedGames(tournamentId: string, round?: number): Promise<PublishedGame[]> {
-  const rows = await db.scoreSheet.findMany({ where: { tournamentId, publishedAt: { not: null }, ...(round ? { roundNumber: round } : {}) }, orderBy: { publishedAt: "desc" } });
+/** The confirmed games. Both players confirmed one: the sheet confirmed last. `before`: as of then, for a delayed broadcast. */
+export async function loadPublishedGames(tournamentId: string, round?: number, before: Date | null = null): Promise<PublishedGame[]> {
+  const rows = await db.scoreSheet.findMany({ where: { tournamentId, publishedAt: before ? { lte: before } : { not: null }, ...(round ? { roundNumber: round } : {}) }, orderBy: { publishedAt: "desc" } });
   if (rows.length === 0) return [];
   const games = await loadSheetGames(tournamentId, { rounds: [...new Set(rows.map((r) => r.roundNumber))], publicView: true });
   const seen = new Set<SheetGame>();

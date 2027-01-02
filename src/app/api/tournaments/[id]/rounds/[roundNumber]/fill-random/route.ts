@@ -1,3 +1,4 @@
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { KO_GAMES_SELECT } from "@/lib/knockout/round-games";
 import { NextResponse } from "next/server";
 import { randomInt } from "node:crypto";
@@ -238,6 +239,7 @@ export const POST = route<Params>(
     }, ROUND_WRITE_TX);
 
     // The final round's results can finish the tournament (no-op for knockout).
+    await broadcastFollowsResults(id, roundNumber);
     await syncTournamentStatus(id);
     await syncKoTiebreaks(id, roundNumber);
 

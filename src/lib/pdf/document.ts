@@ -64,6 +64,9 @@ function readFont(base64: string): FontFile {
 const files: Partial<Record<"regular" | "bold", FontFile>> = {};
 const fontFile = (weight: "regular" | "bold") => (files[weight] ??= readFont(weight === "bold" ? LIBERATION_SANS_BOLD : LIBERATION_SANS_REGULAR));
 
+/** The signs of a text the font lacks. */
+export const signsMissing = (text: string) => [...new Set(text.normalize("NFC").replace(/\s/g, ""))].filter((c) => fontFile("regular").glyph(c.codePointAt(0)!) === 0);
+
 export class PdfFont {
   readonly key: PDFName;
   private readonly used = new Map<number, number>();

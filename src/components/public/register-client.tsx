@@ -1,5 +1,7 @@
 "use client";
 
+import { SaveToProfile } from "@/components/player-details/save-to-profile";
+import { changedFields, detailsIn, type PlayerDetails } from "@/lib/player-details/fields";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { MagicLinkRequest } from "@/components/public/magic-link-request";
 import { RegistrationForm, type TournamentConsentInfo } from "@/components/public/registration-form";
 import { TeamRegistrationForm } from "@/components/public/team-registration-form";
+import type { ByeOffer } from "@/components/byes/bye-choice";
 import { apiFetch } from "@/lib/client/api-fetch";
 import type { RegistrationVisitor } from "@/lib/registration/manage";
 import type { FeeSettings } from "@/lib/fees/tiers";
@@ -53,6 +56,10 @@ export interface RegisterClientProps {
   teamRegistrationEnabled: boolean;
   /** School tournament: the forms ask for each player's school grade (F-B1). */
   schoolTournament: boolean;
+  /** The FIDE list the tournament counts. */
+  fideList: string | null;
+  /** Rounds a player may sit out; absent: this tournament has no byes on request. */
+  byes?: ByeOffer;
 }
 
 /** Who is looking; nobody known when the request fails: the form then asks for the address. */
@@ -66,7 +73,7 @@ async function loadVisitor(slugOrId: string): Promise<RegistrationVisitor> {
   return { contact: null, own: [], prefill: null };
 }
 
-export function RegisterClient({ slugOrId, loginHref, open, canChange, beforeStart, waitlist, fees, currency, required, inviteToken, consentInfo, teamRegistrationEnabled, schoolTournament }: RegisterClientProps) {
+export function RegisterClient({ slugOrId, loginHref, open, canChange, beforeStart, waitlist, fees, currency, required, inviteToken, consentInfo, teamRegistrationEnabled, schoolTournament, fideList, byes }: RegisterClientProps) {
   const t = useTranslations("registration");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -85,7 +92,9 @@ export function RegisterClient({ slugOrId, loginHref, open, canChange, beforeSta
       cancelled = true;
     };
   }, [slugOrId]);
-  const { contact, own, prefill } = visitor ?? { contact: null, own: [], prefill: null };
+  // What the last registration said differently from what its form started with.
+  const [toSave, setToSave] = useState<Partial<PlayerDetails> | null>(null);
+  const { contact, own, prefill, profile, ratingStates } = visitor ?? { contact: null, own: [], prefill: null, profile: undefined, ratingStates: undefined };
   const [mode, setMode] = useState<"player" | "team">(teamRegistrationEnabled ? "team" : "player");
   const [teams, setTeams] = useState<TeamRegistrationEntry[]>([]);
   // The entry just made: `count` gives every new form a fresh start.
@@ -132,8 +141,10 @@ export function RegisterClient({ slugOrId, loginHref, open, canChange, beforeSta
         </p>
       )}
 
+      {toSave && profile !== undefined && <SaveToProfile profile={profile} form={toSave} onClose={() => { setToSave(null); refresh(); }} />}
+
       {own.length > 0 && (
-        <OwnRegistrations slugOrId={slugOrId} registrations={own} canChange={canChange} beforeStart={beforeStart} currency={currency} required={required} schoolTournament={schoolTournament} onChanged={refresh} />
+        <OwnRegistrations slugOrId={slugOrId} registrations={own} canChange={canChange} beforeStart={beforeStart} currency={currency} required={required} schoolTournament={schoolTournament} byes={byes !== undefined} onChanged={refresh} />
       )}
 
       {teamRegistrationEnabled && teams.length > 0 && (
@@ -197,7 +208,11 @@ export function RegisterClient({ slugOrId, loginHref, open, canChange, beforeSta
               fees={fees}
               currency={currency}
               onFull={() => router.refresh()}
-              onDone={(email, place) => {
+              fideList={fideList}
+              byes={byes?.rounds.some((r) => r.refusal === null) ? byes : undefined}
+              ratingStates={other ? undefined : ratingStates}
+              onDone={(email, place, player) => {
+                if (account && !other && (!profile || changedFields(prefill, player).length > 0)) setToSave(detailsIn(player));
                 setDone({ count: (done?.count ?? 0) + 1, email, place });
                 setOther(false);
                 refresh();

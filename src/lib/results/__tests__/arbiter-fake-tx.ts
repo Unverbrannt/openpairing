@@ -233,7 +233,7 @@ export function fakeTx(w: FWorld): Prisma.TransactionClient {
       findMany: async ({ where }: { where: { roundId: string | { in: string[] }; id?: unknown } }) => {
         log("pairing.findMany");
         // Several rounds (the later rounds of a changed knockout match): with the relations it asks for, none stored.
-        const extra = typeof where.roundId === "string" ? {} : { onlineGame: null, broadcastGame: null, _count: { resultSubmissions: 0 } };
+        const extra = typeof where.roundId === "string" ? {} : { onlineGame: null, broadcastGames: [], _count: { resultSubmissions: 0 } };
         return w.games.filter((g) => inFilter(g.roundId, where.roundId) && inFilter(g.id, where.id)).map((g) => ({ ...copy(g), ...extra }));
       },
       findUnique: async ({ where }: { where: { id: string } }) => {

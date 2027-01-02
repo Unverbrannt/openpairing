@@ -289,6 +289,7 @@ describe("PATCH pairings — writes", () => {
         boardNumber: 1,
         isManual: true,
         result: "NOT_PLAYED",
+        byeRequested: null,
       },
     });
   });

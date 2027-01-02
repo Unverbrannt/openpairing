@@ -31,6 +31,7 @@ import {
   resolveTiedMatch,
   swapPairingColors,
 } from "./round-api";
+import { useShowsRound } from "./shown-round";
 import { koPairingsBody, koRoundToEditor } from "./match-editor-logic";
 import { loadPlayerParticipants } from "./match-editor-api";
 import { MatchListEditor } from "./match-list-editor";
@@ -210,6 +211,7 @@ export function KnockoutView({
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(
     initialRounds.length > 0 ? initialRounds[initialRounds.length - 1].id : null
   );
+  useShowsRound(tournamentId, rounds.find((r) => r.id === selectedRoundId)?.roundNumber);
   const [view, setView] = useState<"bracket" | "list">(match ? "list" : "bracket");
   const [tiedMatchesPrompt, setTiedMatchesPrompt] = useState<{
     roundNumber: number;

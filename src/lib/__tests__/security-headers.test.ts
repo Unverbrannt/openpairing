@@ -95,7 +95,7 @@ describe("securityHeaders", () => {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: https:",
           "font-src 'self' data:",
-          "connect-src 'self'",
+          "connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*",
           "frame-src 'self' https:",
           "frame-ancestors 'self'",
           "object-src 'none'",

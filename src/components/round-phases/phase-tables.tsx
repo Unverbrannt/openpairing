@@ -6,6 +6,7 @@ import { phaseRanges, roundPhasesOf } from "@/lib/round-phases/phases";
 import { calculateStandings } from "@/lib/tiebreak/calculator";
 import type { StandingsResult, StandingsScope } from "@/lib/tiebreak/types";
 import { calculateWamStandings } from "@/lib/wam/wam-calculator";
+import type { LiveScope } from "@/lib/standings/live-rounds";
 import { isSystem } from "@/lib/tournament-types";
 import { withdrawnRowClass } from "@/lib/withdrawn-row";
 import { PhaseTitle } from "./phase-ranges";
@@ -20,6 +21,7 @@ export async function PhaseTables({
   groups,
   group,
   playerPath,
+  live,
 }: {
   tournament: { id: string; type: string; rounds: number; roundPhases?: string | null };
   /** The round the overall table is shown after. */
@@ -30,6 +32,8 @@ export async function PhaseTables({
   group?: string | null;
   /** Where a player's name leads. */
   playerPath?: string;
+  /** The table stands in the middle of a round. */
+  live?: LiveScope;
 }) {
   const phases = roundPhasesOf(tournament);
   if (!phases) return null;
@@ -38,7 +42,7 @@ export async function PhaseTables({
   const tables = await Promise.all(
     started.map(async (range): Promise<{ label: string | null; standings: StandingsResult }[]> => {
       if (wam) {
-        const { groups: all } = await calculateWamStandings(tournament.id, { upToRound: round, phase: range.index });
+        const { groups: all } = await calculateWamStandings(tournament.id, { upToRound: round, phase: range.index, ...(live ? { live } : {}) });
         // A group nobody has: all of them, as in the overall table.
         const one = all.some((g) => g.groupName === group);
         return all.filter((g) => !one || g.groupName === group).map((g) => ({ label: g.groupName, standings: g.standings }));
@@ -46,7 +50,7 @@ export async function PhaseTables({
       return Promise.all(
         (groups?.length ? groups : [{ label: null, scope: undefined }]).map(async ({ label, scope }) => ({
           label,
-          standings: await calculateStandings(tournament.id, round, scope, { phase: range.index }),
+          standings: await calculateStandings(tournament.id, round, live ? { ...scope, live } : scope, { phase: range.index }),
         })),
       );
     }),

@@ -11,6 +11,7 @@ import {
   type CompareRatingType,
 } from "@/lib/public/compare-players";
 import { CompareChart } from "@/components/profile/compare-chart";
+import { HeadToHeadSection } from "@/components/profile/head-to-head";
 import { CompareOpponentPicker } from "@/components/profile/compare-opponent-picker";
 
 export const dynamic = "force-dynamic";
@@ -282,6 +283,7 @@ export default async function ComparePlayersPage(props: PageProps) {
             {t("noHistory")}
           </p>
         ))}
+      {!result.samePlayer && <HeadToHeadSection a={playerA} b={playerB} />}
     </div>
   );
 }

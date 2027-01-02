@@ -15,7 +15,7 @@ import type { FeeQuote } from "@/lib/fees/tiers";
 import { PortalFeeStatus } from "@/components/public/portal-fee-status";
 import { PortalOnboarding } from "@/components/public/portal-onboarding";
 import { PortalRulesReaccept } from "@/components/public/portal-rules-reaccept";
-import { PortalByes } from "@/components/public/portal-byes";
+import { PlayerByes } from "@/components/byes/player-byes";
 import { MyRound } from "@/components/player-reports/my-round";
 import { PortalPhotoUpload } from "@/components/public/portal-photo-upload";
 import { PortalHighlightToast } from "@/components/public/portal-highlight-toast";
@@ -483,14 +483,7 @@ export function PortalClient({ slugOrId, tournamentName }: PortalClientProps) {
           generation path consumes ExcludedRound entries, so a request
           would silently never be honored. */}
       {!bySlip && activePlayer && isSystem(tournament.type, "SWISS") && (
-        <PortalByes
-          slugOrId={slugOrId}
-          playerId={activePlayer.id}
-          rounds={portalData.rounds}
-          excluded={portalData.excludedRounds.filter((e) => e.playerId === activePlayer.id)}
-          cutoffHours={portalData.byeRequestCutoffHours}
-          onChange={fetchPortal}
-        />
+        <PlayerByes key={activePlayer.id} slugOrId={slugOrId} target={{ playerId: activePlayer.id }} />
       )}
 
       {/* Personal reports of a finished tournament (the completion mail links here) */}

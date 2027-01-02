@@ -1,3 +1,9 @@
+import { slotEntrantId, type SlotEntrantIds } from "@/lib/stages/slot-entrant";
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
+import type { RatingSource } from "@/lib/rating-lists/used-rating";
+import { publicViewOf, type BroadcastView } from "@/lib/broadcast/view";
+import { loadRankChanges } from "@/lib/standings/rank-changes";
+import { loadTableState, scopeAt, type TableAt } from "@/lib/standings/table-state";
 import { loadScoreStandings } from "@/lib/standings/score-standings";
 import { loadBracketRanks, rankRowsByBracket } from "@/lib/standings/bracket-ranks";
 import { calculateWamStandings } from "@/lib/wam/wam-calculator";
@@ -10,7 +16,6 @@ import { filterRowsByCategoryId } from "@/lib/category/load-filter";
 import type { TiebreakType, TournamentType } from "@/generated/prisma/client";
 import type { StandingsRow } from "@/lib/tiebreak/types";
 import type { TeamStandingsRow } from "@/lib/tiebreak/team-types";
-import { loadCompletedRounds } from "@/lib/stages/completed-rounds";
 import type {
   KioskStageContext,
   KioskStandingsRowIndividual,
@@ -66,6 +71,7 @@ type StandingsCommonFields = {
   tournamentType: TournamentType;
   ratedFide: boolean;
   fideRatingType: string;
+  ratingHead: RatingSource | null;
   updatedAt: string;
 };
 
@@ -77,7 +83,7 @@ type StandingsCommonFields = {
  */
 function buildStandingsSnapshot<T extends object>(
   t: { name: string; type: TournamentType },
-  fideMeta: { ratedFide: boolean; fideRatingType: string },
+  fideMeta: { ratedFide: boolean; fideRatingType: string; ratingHead: RatingSource | null },
   variantFields: T,
   stageMeta: KioskStageContext,
 ): StandingsCommonFields & T & KioskStageContext {
@@ -91,10 +97,20 @@ function buildStandingsSnapshot<T extends object>(
   };
 }
 
+type Row = KioskStandingsRowIndividual | KioskStandingsRowTeam;
+const idOf = (row: Row) => slotEntrantId(row as SlotEntrantIds) ?? "";
+const rowsOf = (s: KioskStandingsSnapshot): Row[] => ("groups" in s ? s.groups.flatMap((g): Row[] => g.rows) : s.rows);
+
+/**
+ * The table as it stands, a round under way with its results so far
+ * (`standings/table-state.ts`). `view`: what the reader may see of delayed
+ * games; left out, the public's.
+ */
 export async function getStandingsSnapshot(
   tournamentId: string,
   upToRound?: number,
   categoryId?: string,
+  view?: BroadcastView,
 ): Promise<KioskStandingsSnapshot> {
   const t = await fetchTournamentMeta(tournamentId);
   const pipeline = await loadKioskStages(tournamentId, { groups: true });
@@ -112,200 +128,219 @@ export async function getStandingsSnapshot(
   const isWam = pipeline.activeStage
     ? isSystem(pipeline.activeStage.pairingSystem, "WAM")
     : isSystem(t.type, "WAM");
+  const used = await loadUsedRatings(tournamentId);
   const fideMeta = {
     ratedFide: t.ratedFide,
     fideRatingType: t.fideRatingType,
+    ratingHead: used.head,
   };
-
-  if (isWam) {
-    const wam = await calculateWamStandings(tournamentId);
-    return buildStandingsSnapshot(
-      t,
-      fideMeta,
-      {
-        variant: "wam" as const,
-        groups: wam.groups.map((g) => ({
-          groupName: g.groupName,
-          completedRounds: g.completedRounds,
-          totalRounds: g.totalRounds,
-          rows: g.standings.rows.map(mapIndividualStandingsRow),
-          tiebreakColumns: mapTiebreakColumns(g.standings.tiebreakColumns),
-          tiebreaksDroppedUnrated: (g.standings.droppedTiebreaks?.length ?? 0) > 0,
-        })),
-      },
-      stageMeta,
-    );
-  }
 
   // The kiosk is public (Phase 5 review M1): captain reports the division
   // does not release before approval are held back on every table.
-  const completedRounds = await loadCompletedRounds(tournamentId, pipeline.activeStage?.id, undefined, {
+  const state = await loadTableState(tournamentId, pipeline.activeStage?.id, {
     type: pipeline.activeStage?.pairingSystem ?? t.type,
+    rrMode: t.rrMode,
+    view: view ?? publicViewOf(t),
     ...(isTeam ? { publicView: true } : {}),
+    league: await loadIsLeagueDivision({ type: t.type, eventId: t.eventId ?? null, remoteLeagueSeason: t.remoteLeagueSeason }),
   });
-  const lastCompleted = completedRounds.length
-    ? completedRounds[completedRounds.length - 1].roundNumber
-    : null;
-  const round = upToRound ?? lastCompleted;
+  const at = state.at(upToRound);
+  const shown = await tableAt(at?.round ?? null, at);
+  if (at?.open) shown.open = at.open;
+  for (const row of rowsOf(shown)) {
+    if (!("playerId" in row)) continue;
+    const mark = used.mark(row.playerId);
+    if (mark) row.ratingMark = mark;
+  }
+  // A category has places of its own.
+  if (at?.before == null || categoryId) return shown;
+  const changes = await loadRankChanges(rowsOf(shown), at.before, idOf, async (round) => rowsOf(await tableAt(round, null)));
+  for (const row of rowsOf(shown)) {
+    const change = changes.get(idOf(row));
+    if (change) row.change = change;
+  }
+  return shown;
 
-  if (round === null) {
-    return isTeam
-      ? buildStandingsSnapshot(
+  async function tableAt(round: number | null, at: TableAt | null): Promise<KioskStandingsSnapshot> {
+    if (isWam) {
+      const wam = await calculateWamStandings(tournamentId, { ...(round === null ? {} : { upToRound: round }), ...(at?.live ? { live: at.live } : {}) });
+      return buildStandingsSnapshot(
+        t,
+        fideMeta,
+        {
+          variant: "wam" as const,
+          groups: wam.groups.map((g) => ({
+            groupName: g.groupName,
+            completedRounds: g.completedRounds,
+            totalRounds: g.totalRounds,
+            rows: g.standings.rows.map(mapIndividualStandingsRow),
+            tiebreakColumns: mapTiebreakColumns(g.standings.tiebreakColumns),
+            tiebreaksDroppedUnrated: (g.standings.droppedTiebreaks?.length ?? 0) > 0,
+          })),
+        },
+        stageMeta,
+      );
+    }
+
+    if (round === null) {
+      return isTeam
+        ? buildStandingsSnapshot(
+            t,
+            fideMeta,
+            {
+              variant: "team" as const,
+              round: null,
+              totalRounds: t.rounds,
+              rows: [] as KioskStandingsRowTeam[],
+              tiebreakColumns: [] as KioskTiebreakColumn[],
+            },
+            stageMeta,
+          )
+        : buildStandingsSnapshot(
+            t,
+            fideMeta,
+            {
+              variant: "individual" as const,
+              round: null,
+              totalRounds: t.rounds,
+              rows: [] as KioskStandingsRowIndividual[],
+              tiebreakColumns: [] as KioskTiebreakColumn[],
+            },
+            stageMeta,
+          );
+    }
+
+    // A grouped round-robin stage: one independent table per group, the groups
+    // and scopes `loadStageStandings` ranks (open issues A12); no bracket ranks.
+    // `?category=` filters each group's rows as it does the ungrouped table
+    // (re-ranked within the group); a group left without a row is omitted
+    // (review finding 5). Categories classify players, not teams.
+    if (pipeline.groups) {
+      if (isTeam) {
+        const groups = [];
+        for (const group of pipeline.groups) {
+          const r = await loadScoreStandings(tournamentId, true, round, scopeAt(group.scope, at), PUBLIC_VIEW);
+          groups.push({
+            groupId: group.id,
+            index: group.index,
+            label: group.label,
+            rows: r.rows.map(mapTeamStandingsRow),
+            tiebreakColumns: mapTiebreakColumns(r.tiebreakColumns),
+          });
+        }
+        return buildStandingsSnapshot(
           t,
           fideMeta,
-          {
-            variant: "team" as const,
-            round: null,
-            totalRounds: t.rounds,
-            rows: [] as KioskStandingsRowTeam[],
-            tiebreakColumns: [] as KioskTiebreakColumn[],
-          },
-          stageMeta,
-        )
-      : buildStandingsSnapshot(
-          t,
-          fideMeta,
-          {
-            variant: "individual" as const,
-            round: null,
-            totalRounds: t.rounds,
-            rows: [] as KioskStandingsRowIndividual[],
-            tiebreakColumns: [] as KioskTiebreakColumn[],
-          },
+          { variant: "grouped" as const, kind: "team" as const, round, totalRounds: t.rounds, groups },
           stageMeta,
         );
-  }
-
-  // A grouped round-robin stage: one independent table per group, the groups
-  // and scopes `loadStageStandings` ranks (open issues A12); no bracket ranks.
-  // `?category=` filters each group's rows as it does the ungrouped table
-  // (re-ranked within the group); a group left without a row is omitted
-  // (review finding 5). Categories classify players, not teams.
-  if (pipeline.groups) {
-    if (isTeam) {
+      }
       const groups = [];
       for (const group of pipeline.groups) {
-        const r = await loadScoreStandings(tournamentId, true, round, group.scope, PUBLIC_VIEW);
+        const r = await loadScoreStandings(tournamentId, false, round, scopeAt(group.scope, at));
+        const rows = await filterRowsByCategoryId(
+          r.rows.map(mapIndividualStandingsRow),
+          tournamentId,
+          categoryId,
+          t.sortingDisplay,
+        );
+        if (rows.length === 0 && r.rows.length > 0) continue;
         groups.push({
           groupId: group.id,
           index: group.index,
           label: group.label,
-          rows: r.rows.map(mapTeamStandingsRow),
+          rows,
           tiebreakColumns: mapTiebreakColumns(r.tiebreakColumns),
+          tiebreaksDroppedUnrated: (r.droppedTiebreaks?.length ?? 0) > 0,
         });
       }
       return buildStandingsSnapshot(
         t,
         fideMeta,
-        { variant: "grouped" as const, kind: "team" as const, round, totalRounds: t.rounds, groups },
+        { variant: "grouped" as const, kind: "individual" as const, round, totalRounds: t.rounds, groups },
         stageMeta,
       );
     }
-    const groups = [];
-    for (const group of pipeline.groups) {
-      const r = await loadScoreStandings(tournamentId, false, round, group.scope);
-      const rows = await filterRowsByCategoryId(
-        r.rows.map(mapIndividualStandingsRow),
-        tournamentId,
-        categoryId,
-        t.sortingDisplay,
-      );
-      if (rows.length === 0 && r.rows.length > 0) continue;
-      groups.push({
-        groupId: group.id,
-        index: group.index,
-        label: group.label,
-        rows,
-        tiebreakColumns: mapTiebreakColumns(r.tiebreakColumns),
-        tiebreaksDroppedUnrated: (r.droppedTiebreaks?.length ?? 0) > 0,
-      });
-    }
-    return buildStandingsSnapshot(
-      t,
-      fideMeta,
-      { variant: "grouped" as const, kind: "individual" as const, round, totalRounds: t.rounds, groups },
-      stageMeta,
+
+    // A knockout (a bracket stage of a pipeline) is ranked by its bracket, not by
+    // points (follow-up F-A8, `bracket-ranks.ts`): the score table's rows, the
+    // arbiter standings' ranks.
+    const bracketRanks = await loadBracketRanks(
+      tournamentId,
+      pipeline.activeStage?.pairingSystem ?? t.type,
+      // Public: a team match whose captain report the division holds back has
+      // no winner yet (team leagues, Phase 6 item 7); an individual bracket
+      // has no captain reports.
+      { stageId: pipeline.activeStage?.id, upToRound: round, ...(isTeam ? PUBLIC_VIEW : {}) },
     );
-  }
 
-  // A knockout (a bracket stage of a pipeline) is ranked by its bracket, not by
-  // points (follow-up F-A8, `bracket-ranks.ts`): the score table's rows, the
-  // arbiter standings' ranks.
-  const bracketRanks = await loadBracketRanks(
-    tournamentId,
-    pipeline.activeStage?.pairingSystem ?? t.type,
-    // Public: a team match whose captain report the division holds back has
-    // no winner yet (team leagues, Phase 6 item 7); an individual bracket
-    // has no captain reports.
-    { stageId: pipeline.activeStage?.id, upToRound: round, ...(isTeam ? PUBLIC_VIEW : {}) },
-  );
+    if (isTeam) {
+      const r = await loadScoreStandings(tournamentId, true, round, scopeAt(pipeline.scope, at), PUBLIC_VIEW);
+      // Team leagues: a division's table (one table, ranked by points) carries its zones.
+      const zones =
+        showsDivisionZones({ type: t.type, multiStage: pipeline.multiStage, grouped: false, bracketRanked: Boolean(bracketRanks) })
+          ? divisionZones(r.rows, t)
+          : null;
+      // Team leagues, Phase 6 item 8: a division of a league season also sends
+      // what its public division table shows beyond zones and notes (withdrawn
+      // rows, the flag the view keys its tiebreak legend on). No query for a
+      // tournament outside an event; every other snapshot is unchanged.
+      const leagueDivision = await loadIsLeagueDivision({ type: t.type, eventId: t.eventId ?? null, remoteLeagueSeason: t.remoteLeagueSeason });
+      const teamRows = r.rows.map((row, i): KioskStandingsRowTeam => {
+        const mapped: KioskStandingsRowTeam = mapTeamStandingsRow(row);
+        const mark = zones?.[i];
+        const zoned = mark?.zone
+          ? {
+              ...mapped,
+              zone: mark.zone,
+              ...(mark.undecided ? { zoneUndecided: true } : {}),
+              ...(mark.playoff ? { zonePlayoff: true } : {}),
+            }
+          : mapped;
+        return leagueDivision && row.withdrawn ? { ...zoned, withdrawn: true } : zoned;
+      });
+      // Team leagues (Phase 2b): the table's footnotes, as the public page shows them.
+      const penalties = r.rows.some((row) => row.penalty) ? await loadTeamPenalties(tournamentId) : [];
+      const notes = leagueTableNotes(r.rows, penalties, { withdrawnLast: t.leagueWithdrawnLast, upToRound: round, reports: r.reportCounts });
+      return buildStandingsSnapshot(
+        t,
+        fideMeta,
+        {
+          variant: "team" as const,
+          round,
+          totalRounds: t.rounds,
+          rows: bracketRanks ? rankRowsByBracket(teamRows, (row) => row.teamId, bracketRanks) : teamRows,
+          tiebreakColumns: mapTiebreakColumns(r.tiebreakColumns),
+          ...(notes.length > 0 ? { notes } : {}),
+          ...(leagueDivision ? { leagueDivision: true as const } : {}),
+        },
+        stageMeta,
+      );
+    }
 
-  if (isTeam) {
-    const r = await loadScoreStandings(tournamentId, true, round, pipeline.scope, PUBLIC_VIEW);
-    // Team leagues: a division's table (one table, ranked by points) carries its zones.
-    const zones =
-      showsDivisionZones({ type: t.type, multiStage: pipeline.multiStage, grouped: false, bracketRanked: Boolean(bracketRanks) })
-        ? divisionZones(r.rows, t)
-        : null;
-    // Team leagues, Phase 6 item 8: a division of a league season also sends
-    // what its public division table shows beyond zones and notes (withdrawn
-    // rows, the flag the view keys its tiebreak legend on). No query for a
-    // tournament outside an event; every other snapshot is unchanged.
-    const leagueDivision = await loadIsLeagueDivision({ type: t.type, eventId: t.eventId ?? null, remoteLeagueSeason: t.remoteLeagueSeason });
-    const teamRows = r.rows.map((row, i): KioskStandingsRowTeam => {
-      const mapped: KioskStandingsRowTeam = mapTeamStandingsRow(row);
-      const mark = zones?.[i];
-      const zoned = mark?.zone
-        ? {
-            ...mapped,
-            zone: mark.zone,
-            ...(mark.undecided ? { zoneUndecided: true } : {}),
-            ...(mark.playoff ? { zonePlayoff: true } : {}),
-          }
-        : mapped;
-      return leagueDivision && row.withdrawn ? { ...zoned, withdrawn: true } : zoned;
-    });
-    // Team leagues (Phase 2b): the table's footnotes, as the public page shows them.
-    const penalties = r.rows.some((row) => row.penalty) ? await loadTeamPenalties(tournamentId) : [];
-    const notes = leagueTableNotes(r.rows, penalties, { withdrawnLast: t.leagueWithdrawnLast, upToRound: round, reports: r.reportCounts });
+    const r = await loadScoreStandings(tournamentId, false, round, scopeAt(pipeline.scope, at));
+    const scoreRows = r.rows.map(mapIndividualStandingsRow);
+    const mappedRows = bracketRanks ? rankRowsByBracket(scoreRows, (row) => row.playerId, bracketRanks) : scoreRows;
+    // Same lookup as the public page: an omitted, unknown or foreign category id
+    // leaves the rows unchanged; a match is filtered and re-ranked 1..n.
+    const rows = await filterRowsByCategoryId(
+      mappedRows,
+      tournamentId,
+      categoryId,
+      t.sortingDisplay,
+    );
     return buildStandingsSnapshot(
       t,
       fideMeta,
       {
-        variant: "team" as const,
+        variant: "individual" as const,
         round,
         totalRounds: t.rounds,
-        rows: bracketRanks ? rankRowsByBracket(teamRows, (row) => row.teamId, bracketRanks) : teamRows,
+        rows,
         tiebreakColumns: mapTiebreakColumns(r.tiebreakColumns),
-        ...(notes.length > 0 ? { notes } : {}),
-        ...(leagueDivision ? { leagueDivision: true as const } : {}),
+        tiebreaksDroppedUnrated: (r.droppedTiebreaks?.length ?? 0) > 0,
       },
       stageMeta,
     );
   }
-
-  const r = await loadScoreStandings(tournamentId, false, round, pipeline.scope);
-  const scoreRows = r.rows.map(mapIndividualStandingsRow);
-  const mappedRows = bracketRanks ? rankRowsByBracket(scoreRows, (row) => row.playerId, bracketRanks) : scoreRows;
-  // Same lookup as the public page: an omitted, unknown or foreign category id
-  // leaves the rows unchanged; a match is filtered and re-ranked 1..n.
-  const rows = await filterRowsByCategoryId(
-    mappedRows,
-    tournamentId,
-    categoryId,
-    t.sortingDisplay,
-  );
-  return buildStandingsSnapshot(
-    t,
-    fideMeta,
-    {
-      variant: "individual" as const,
-      round,
-      totalRounds: t.rounds,
-      rows,
-      tiebreakColumns: mapTiebreakColumns(r.tiebreakColumns),
-      tiebreaksDroppedUnrated: (r.droppedTiebreaks?.length ?? 0) > 0,
-    },
-    stageMeta,
-  );
 }

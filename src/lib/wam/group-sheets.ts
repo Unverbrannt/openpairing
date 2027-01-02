@@ -4,6 +4,7 @@
  * the schedule exists the games are the ones the generator will write
  * (`generateWamPairings` on the same players in the same order).
  */
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import type { GameResult } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getPlayerRating } from "@/lib/pairing/converter";
@@ -80,7 +81,7 @@ export function buildGroupSheets(
 
 /** Knockout in groups: the players by seed, the places once the group is finished. */
 async function loadTreeSheets(tournamentId: string): Promise<GroupSheet[]> {
-  const { trees } = await loadGroupTrees(tournamentId);
+  const { trees } = await loadGroupTrees(tournamentId, LIVE_VIEW);
   return trees.map(({ label, bracket, blank, places, players }) => ({
     label,
     players: players.map((p) => ({ id: p.id, name: p.name, rating: p.rating, place: places?.find((x) => x.id === p.id)?.from ?? null })),

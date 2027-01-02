@@ -18,7 +18,8 @@ vi.mock("next/server", () => ({
   },
 }));
 vi.mock("next-intl/server", () => ({ getTranslations: vi.fn(async () => (key: string) => key) }));
-vi.mock("@/lib/db", () => ({ db: {} }));
+// The broadcast delay; none.
+vi.mock("@/lib/db", () => ({ db: { tournament: { findUnique: vi.fn(async () => ({ broadcastDelayMinutes: 0 })) } } }));
 
 const tournament = { id: "t1", onlinePlay: true };
 vi.mock("@/lib/public/resolve-public-tournament", () => ({

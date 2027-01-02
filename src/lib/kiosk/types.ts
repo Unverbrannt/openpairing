@@ -1,3 +1,5 @@
+import type { RatingSource } from "@/lib/rating-lists/used-rating";
+import type { OpenRound } from "@/lib/standings/table-state";
 import type { LeagueTableNote } from "@/lib/league/table-notes";
 import type { MatchCard } from "@/lib/league/match-card";
 import type { PublicMatch } from "@/lib/knockout/load-public-bracket";
@@ -77,9 +79,13 @@ export type KioskStandingsRowIndividual = {
   playerId: string;
   name: string;
   rating: number;
+  /** Set when the number is from another list than `ratingHead`. */
+  ratingMark?: RatingSource;
   score: number;
   tiebreaks: { type: string; value: number }[];
   withdrawn: boolean;
+  /** Places gained (+) or lost (-) since the last finished round; absent without a change. */
+  change?: number;
 };
 
 export type KioskStandingsRowTeam = {
@@ -108,6 +114,8 @@ export type KioskStandingsRowTeam = {
    * of a league season; absent elsewhere (non-league snapshots unchanged).
    */
   withdrawn?: true;
+  /** As `KioskStandingsRowIndividual.change`. */
+  change?: number;
 };
 
 export type KioskTiebreakColumn = { type: string; abbreviation: string };
@@ -135,18 +143,23 @@ export type KioskStandingsGroup<Row> = {
  * `individual` / `team` exactly as before; `kind` says which row shape the
  * groups carry.
  */
+/** A table in the middle of a round: how many of its games are over; absent after a finished round. */
+type KioskTableState = { open?: OpenRound };
+
 type KioskGroupedStandingsFields = {
   variant: "grouped";
   tournamentName: string;
   tournamentType: TournamentType;
   ratedFide: boolean;
   fideRatingType: string;
+  ratingHead?: RatingSource | null;
   round: number | null;
   totalRounds: number;
   updatedAt: string;
 };
 
 export type KioskStandingsSnapshot = KioskStageContext &
+  KioskTableState &
   (
   | {
       variant: "individual";
@@ -154,6 +167,8 @@ export type KioskStandingsSnapshot = KioskStageContext &
       tournamentType: TournamentType;
       ratedFide: boolean;
       fideRatingType: string;
+      /** What the rating column holds; null = nobody is rated. */
+      ratingHead?: RatingSource | null;
       round: number | null;
       totalRounds: number;
       rows: KioskStandingsRowIndividual[];
@@ -167,6 +182,8 @@ export type KioskStandingsSnapshot = KioskStageContext &
       tournamentType: TournamentType;
       ratedFide: boolean;
       fideRatingType: string;
+      /** What the rating column holds; null = nobody is rated. */
+      ratingHead?: RatingSource | null;
       round: number | null;
       totalRounds: number;
       rows: KioskStandingsRowTeam[];
@@ -189,6 +206,8 @@ export type KioskStandingsSnapshot = KioskStageContext &
       tournamentType: TournamentType;
       ratedFide: boolean;
       fideRatingType: string;
+      /** What the rating column holds; null = nobody is rated. */
+      ratingHead?: RatingSource | null;
       groups: {
         groupName: string;
         completedRounds: number;
@@ -221,6 +240,8 @@ export type KioskPairingRowIndividual = {
   whitePlayer: { id: string; name: string };
   blackPlayer: { id: string; name: string } | null;
   result: string;
+  /** A bye asked for (src/lib/byes/rules.ts `isRequestedBye`); absent: the result says it. */
+  byeRequested?: boolean;
   /** A Swiss encounter's score so far ("2 : 1"). */
   encounterScore?: string;
   /** A knockout match of several games: the same for all of them. */
@@ -387,6 +408,7 @@ type KioskGroupedCrosstableFields = {
 };
 
 export type KioskCrosstableSnapshot = KioskStageContext &
+  KioskTableState &
   (
   | {
       variant: "individual";

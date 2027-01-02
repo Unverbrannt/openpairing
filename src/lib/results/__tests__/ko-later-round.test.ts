@@ -78,7 +78,7 @@ function fakeTx(rounds: FakeRound[], type = "KNOCKOUT", stageSystem: string | nu
         const ids = where.OR[0].whitePlayerId.in;
         return rounds
           .filter((r) => where.roundId.in.includes(r.id))
-          .flatMap((r) => r.pairings.map((p, i) => ({ ...p, id: `${r.id}/${i}`, onlineGame: null, broadcastGame: null, _count: { resultSubmissions: 0 } })))
+          .flatMap((r) => r.pairings.map((p, i) => ({ ...p, id: `${r.id}/${i}`, onlineGame: null, broadcastGames: [], _count: { resultSubmissions: 0 } })))
           .filter((p) => ids.includes(p.whitePlayerId) || (p.blackPlayerId !== null && ids.includes(p.blackPlayerId)));
       },
       update: async ({ where, data }: { where: { id: string }; data: object }) => {

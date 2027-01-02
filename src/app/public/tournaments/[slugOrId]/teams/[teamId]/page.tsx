@@ -1,3 +1,4 @@
+import { PlayerName } from "@/components/pairing/player-card";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -122,7 +123,7 @@ export default async function PublicLeagueTeamPage({ params }: { params: Promise
                       {!page.lineupDivision && <td className="num">{p.rosterBoard ?? <span title={t("substitute")}>{t("substituteShort")}</span>}</td>}
                       <th scope="row" style={{ textAlign: "start", fontWeight: 600 }}>
                         {p.title && <span style={{ marginRight: 4 }}>{p.title}</span>}
-                        {p.name}
+                        <PlayerName id={p.playerId} name={p.name} />
                       </th>
                       <td className="num right">{p.rating > 0 ? p.rating : "–"}</td>
                       <td className="num right">{p.stats?.appearances ?? 0}</td>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/i18n/use-format";
 import { SplitPlayerModal } from "@/components/account/split-player-modal";
+import { AudienceForm } from "@/components/profile/audience-form";
+import type { AudienceSettings } from "@/lib/profile/audience";
 import { apiFetch } from "@/lib/client/api-fetch";
 
 export interface ClaimedPlayerProfile {
@@ -14,13 +16,16 @@ export interface ClaimedPlayerProfile {
   displayName: string | null;
   consent: "NONE" | "OPT_IN" | "OPT_OUT";
   pendingErasureExecuteAt: string | null;
+  audience: AudienceSettings;
 }
 
 interface Props {
   profiles: ClaimedPlayerProfile[];
+  /** Every statistic there is, for the choice of favourites. */
+  stats: readonly string[];
 }
 
-export function PlayerProfilesTab({ profiles }: Props) {
+export function PlayerProfilesTab({ profiles, stats }: Props) {
   const t = useTranslations("playerProfile");
   const format = useFormat();
   const [busy, setBusy] = useState<string | null>(null);
@@ -79,7 +84,7 @@ export function PlayerProfilesTab({ profiles }: Props) {
   }
 
   return (
-    <div className="bg-form-card">
+    <div className="bg-form-card" id="player-profiles">
       <h2>{t("playerProfileSection")}</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {profiles.map((p) => {
@@ -171,6 +176,7 @@ export function PlayerProfilesTab({ profiles }: Props) {
                   </button>
                 )}
               </div>
+              <AudienceForm profileId={p.id} initial={p.audience} stats={stats} />
             </div>
           );
         })}

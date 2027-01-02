@@ -157,6 +157,7 @@ describe("result-submission decision — round-status rule", () => {
         "logAudit RESULT_SUBMISSION_DECIDED (tx)",
         "db.$transaction:commit",
         "db.tournament.findUnique {"where":{"id":"t1"}}",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":4,"tournamentId":"t1"}}}",
       ]
     `);
   });
@@ -258,6 +259,7 @@ describe("result-submission decision — audit type and final result per action"
         "logAudit RESULT_OVERRIDDEN (tx)",
         "db.$transaction:commit",
         "db.tournament.findUnique {"where":{"id":"t1"}}",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":4,"tournamentId":"t1"}}}",
       ]
     `);
   });

@@ -1,3 +1,5 @@
+import { publicViewOf } from "@/lib/broadcast/view";
+import { withheldResults, withoutWithheld, withoutWithheldBoards } from "@/lib/broadcast/withheld";
 import { db } from "@/lib/db";
 import { loadPublicResultView } from "@/lib/league/report-display-load";
 import { lineupNamesPublicFor } from "@/lib/league/public-lineup-players";
@@ -18,6 +20,7 @@ export async function getKoBracketSnapshot(
   tournamentId: string,
 ): Promise<KioskKoBracketSnapshot> {
   const t = await fetchTournamentMeta(tournamentId);
+  const broadcast = publicViewOf(t);
   const pipeline = await loadKioskStages(tournamentId);
   // The bracket to draw is the pipeline's bracket STAGE. `t.type === "KNOCKOUT_TEAM"`
   // is only correct for a classic tournament: a `SWISS_TEAM → KNOCKOUT_TEAM` pipeline
@@ -85,10 +88,12 @@ export async function getKoBracketSnapshot(
     };
   }
 
+  const withheld = await withheldResults(broadcast, { tournamentId, roundIds: rounds.map((r) => r.id) });
+
   if (isTeam) {
     const result = await Promise.all(
       rounds.map(async (r) => {
-        const teamPairings = await db.teamPairing.findMany({
+        const stored = await db.teamPairing.findMany({
           where: { roundId: r.id },
           // Bracket order: slot, game, then the round's match order.
           orderBy: [{ koBracketSlot: "asc" }, { koMatchNumber: "asc" }, ...TEAM_MATCH_ORDER],
@@ -104,7 +109,8 @@ export async function getKoBracketSnapshot(
             },
           },
         });
-        const liveRefs = await liveGameRefsForRound(r.id);
+        const teamPairings = stored.map((m) => withoutWithheldBoards(m, withheld));
+        const liveRefs = await liveGameRefsForRound(r.id, broadcast);
         // Team leagues, Phase 5 review M1 / m19 (a team knockout in league
         // mode): a captain's result held back shows open, one awaiting
         // approval is marked, an official score is marked.
@@ -157,7 +163,7 @@ export async function getKoBracketSnapshot(
 
   const result = await Promise.all(
     rounds.map(async (r) => {
-      const pairings = await db.pairing.findMany({
+      const stored = await db.pairing.findMany({
         where: { roundId: r.id },
         // `koMatchNumber` is the game of a match (1 in a normal round), so it alone left the round's
         // games in heap order (finding 102: the byes of a double elimination differed between two
@@ -169,7 +175,8 @@ export async function getKoBracketSnapshot(
           blackPlayer: { select: { name: true } },
         },
       });
-      const liveRefs = await liveGameRefsForRound(r.id);
+      const pairings = stored.map((p) => withoutWithheld(p, withheld));
+      const liveRefs = await liveGameRefsForRound(r.id, broadcast);
       return {
         roundNumber: r.roundNumber,
         status: r.status,

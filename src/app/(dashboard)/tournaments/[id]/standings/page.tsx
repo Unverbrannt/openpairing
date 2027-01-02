@@ -1,8 +1,18 @@
+import { slotEntrantId } from "@/lib/stages/slot-entrant";
+import { RatingCells, RatingHeads } from "@/components/rating/rating-columns";
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
+import { LiveRefresher } from "@/components/standings/live-refresher";
+import { LiveRows } from "@/components/standings/live-rows";
+import { RankChange, TableStatus } from "@/components/standings/table-status";
+import { LIVE_VIEW } from "@/lib/broadcast/view";
+import { liveVersion } from "@/lib/standings/live-version";
+import { loadRankChanges, NO_CHANGES, type RankChanges } from "@/lib/standings/rank-changes";
+import { loadTableState, scopeAt } from "@/lib/standings/table-state";
 import { roundPhasesOf } from "@/lib/round-phases/phases";
 import { PhaseTables } from "@/components/round-phases/phase-tables";
 import { PhaseOverallNote } from "@/components/round-phases/phase-ranges";
 import { PlayerName } from "@/components/pairing/player-card";
-import { GroupComparisons, LiveStageTable, StageMark } from "@/components/follow-up/stage-outlook";
+import { GroupComparisons, StageMark } from "@/components/follow-up/stage-outlook";
 import { TiebreakLabel } from "@/components/tournament/tiebreak-label";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -41,6 +51,7 @@ import { SectionHelp } from "@/components/ui/section-help";
 import { WamGroupBar } from "@/components/wam/group-bar";
 import { isGroupKnockout } from "@/lib/wam/game-form";
 import { inGroupOnShow, loadWamGroupView } from "@/lib/wam/group-view";
+import { LiveChessPlayersButton } from "@/components/tournament/livechess-players-button";
 import { HallLinks } from "@/components/hall/hall-links";
 import { TournamentHero } from "@/components/tournament/tournament-hero";
 import type { StatusKind } from "@/components/board-grid";
@@ -145,6 +156,7 @@ async function TeamStandingsView({
   completedRounds,
   selectedRound,
   tableRule,
+  changes,
   translations,
   zoneSlots,
   zoneLabels,
@@ -167,6 +179,7 @@ async function TeamStandingsView({
   selectedRound: number;
   /** The division's table rule (`tableRuleOf`): which rounds the board performance counts. */
   tableRule: TableRule;
+  changes: RankChanges;
   translations: {
     rank: string;
     team: string;
@@ -193,7 +206,7 @@ async function TeamStandingsView({
     where: tableRoundsWhere(tournamentId, tableRule, { upToRound: selectedRound }),
     include: {
       // A league division's rounds by their stage's system (`roundCountsPlayed`).
-      ...(tableRule.league ? TABLE_ROUND_STAGE_SELECT : {}),
+      ...(tableRule.league || tableRule.live ? TABLE_ROUND_STAGE_SELECT : {}),
       teamPairings: {
         include: {
           homeTeam: { select: { id: true, name: true } },
@@ -268,6 +281,8 @@ async function TeamStandingsView({
   const penalties = tables.some((tb) => tb.standings.rows.some((r) => r.penalty))
     ? await loadTeamPenalties(tournamentId)
     : [];
+  const used = await loadUsedRatings(tournamentId);
+  const tT = await getTranslations("tournament");
   const tn = await getTranslations("league.notes");
   const format = await getFormat();
   const noteText = (note: LeagueTableNote) => tn(note.key, note.params);
@@ -287,13 +302,13 @@ async function TeamStandingsView({
       {tables.map(({ group, standings: teamStandings }) => {
         const zones = zoneMarksByTeam(teamStandings.rows, zoneSlots);
         const table = (
-      <div key={group?.id ?? "all"} className="overflow-x-auto rounded-md border">
+      <LiveRows key={group?.id ?? "all"} className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm" aria-labelledby={group ? groupHeadingId(group.id) : undefined}>
           <thead>
             <tr className="border-b bg-muted/50">
               <th className="px-3 py-2 text-left font-medium">{translations.rank}</th>
               <th className="px-3 py-2 text-left font-medium">{translations.team}</th>
-              <th className="px-3 py-2 text-right font-medium">{translations.avgRtg}</th>
+              <th className="px-3 py-2 text-right font-medium">{tT("avgRatingHeaderShortFide", { fideType: used.head ?? "NONE" })}</th>
               <th className="px-3 py-2 text-right font-medium">{translations.mp}</th>
               <th className="px-3 py-2 text-right font-medium">{translations.gp}</th>
               {teamStandings.tiebreakColumns.map((col) => (
@@ -308,9 +323,10 @@ async function TeamStandingsView({
           </thead>
           <tbody>
             {teamStandings.rows.map((row, i) => (
-              <tr key={row.teamId} className={withdrawnRowClass(`border-b ${zoneRowClass(zones.get(row.teamId))}`.trim(), row.withdrawn)}>
-                <td className="px-3 py-2">
+              <tr key={row.teamId} data-live-row={row.teamId} className={withdrawnRowClass(`border-b ${zoneRowClass(zones.get(row.teamId))}`.trim(), row.withdrawn)}>
+                <td className="px-3 py-2 whitespace-nowrap">
                   {row.rank}
+                  <RankChange changes={changes} id={row.teamId} />
                   <ZoneMarker mark={zones.get(row.teamId)} labels={zoneLabels} />
                 </td>
                 <td className="px-3 py-2 font-medium whitespace-nowrap">
@@ -343,7 +359,7 @@ async function TeamStandingsView({
           title={tn("title")}
           text={noteText}
         />
-      </div>
+      </LiveRows>
         );
         return group ? (
           <GroupSection key={group.id} group={group}>
@@ -403,6 +419,27 @@ async function TeamStandingsView({
   );
 }
 
+type PlaceRow = { rank: number; playerId?: string; teamId?: string };
+
+const rowsOf = (s: { rows?: PlaceRow[]; groups?: { standings: { rows: PlaceRow[] } }[] }) => s.groups?.map((g) => g.standings.rows) ?? [s.rows ?? []];
+
+/** The places of whatever table is on show, as rank and entrant. */
+function placesOf(shown: { tables: { standings: { rows: PlaceRow[] } }[] } | { standings: object }) {
+  const tables = "tables" in shown ? shown.tables.map((t) => t.standings.rows) : rowsOf(shown.standings as { rows?: PlaceRow[]; groups?: { standings: { rows: PlaceRow[] } }[] });
+  return tables.flat().map((row) => ({ rank: row.rank, id: slotEntrantId(row) ?? "" }));
+}
+
+/** "▲ 3": against the table after the last finished round. A category has its own places and shows none. */
+async function changesSince(
+  before: number | null,
+  shown: Parameters<typeof placesOf>[0],
+  filtered: boolean,
+  tableAfter: (round: number) => Promise<Parameters<typeof placesOf>[0]>,
+): Promise<RankChanges> {
+  if (filtered) return NO_CHANGES;
+  return loadRankChanges(placesOf(shown), before, (r) => r.id, async (round) => placesOf(await tableAfter(round)));
+}
+
 export default async function StandingsPage({
   params,
   searchParams,
@@ -423,6 +460,7 @@ export default async function StandingsPage({
       id: true,
       name: true,
       type: true,
+      rrMode: true,
       status: true,
       // Team leagues: the zone markers of a division's table.
       promotionSlots: true,
@@ -486,11 +524,23 @@ export default async function StandingsPage({
   // count too — Phase 3 review finding 2); any other tournament its
   // completed rounds, as read above.
   const tableRule = tableRuleOf(tournament);
-  const completedRounds = tableRule.league
+  const finishedRounds = tableRule.league
     ? await loadCompletedRounds(id, multiStage ? stageRows[0].id : undefined, db, { rule: tableRule })
     : multiStage
       ? tournament.roundsList.filter((r) => r.stageId === stageRows[0].id)
       : tournament.roundsList;
+  // A round under way counts with the results so far.
+  const state = await loadTableState(id, multiStage ? stageRows[0].id : undefined, {
+    type: tournament.type,
+    rrMode: tournament.rrMode,
+    view: LIVE_VIEW,
+    completed: finishedRounds,
+    league: tableRule.league,
+  });
+  const completedRounds = state.rounds;
+  const at = state.at(roundParam ? parseInt(roundParam, 10) : undefined);
+  const live = at?.live;
+  const refresher = <LiveRefresher url={`/api/tournaments/${id}/live-version`} version={await liveVersion(id, LIVE_VIEW)} />;
 
   const isTeam = isTeamTournament(tournament.type);
   const heroProps = {
@@ -499,7 +549,7 @@ export default async function StandingsPage({
     type: tournament.type,
     status: tournament.status as StatusKind,
     publicSlug: tournament.publicSlug,
-    currentRound: completedRounds.length,
+    currentRound: finishedRounds.length,
     totalRounds: tournament.rounds,
     playerCount: tournament._count.players,
     teamCount: isTeam ? tournament._count.teams : undefined,
@@ -511,14 +561,18 @@ export default async function StandingsPage({
 
   const wamView = isSystem(tournament.type, "WAM") ? await loadWamGroupView(id, groupParam) : null;
 
-  if (completedRounds.length === 0) {
+  if (!at) {
     return (
       <div>
         <TournamentHero {...heroProps} />
         <div className="px-4 py-6 sm:px-6 lg:px-8 space-y-4">
-          <h2 className="bg-h2">{ts("standings")}</h2>
+          <div className="bg-toolbar">
+            <h2 className="bg-h2">{ts("standings")}</h2>
+            <span style={{ flex: 1 }} />
+            <LiveChessPlayersButton tournamentId={id} players={tournament._count.players} />
+          </div>
           <SectionHelp text={th("standings.section")} />
-          <LiveStageTable tournamentId={id} surface="dashboard" />
+          {refresher}
           <GroupComparisons tournamentId={id} surface="dashboard" />
           {wamView && <WamGroupBar view={wamView} tournamentId={id} knockout={isGroupKnockout(tournament)} />}
           <div className="bg-empty">
@@ -535,20 +589,22 @@ export default async function StandingsPage({
     );
   }
 
-  const selectedRound = roundParam
-    ? parseInt(roundParam, 10)
-    : completedRounds[completedRounds.length - 1].roundNumber;
+  const selectedRound = at.round;
 
   // A grouped round-robin stage (open issues A12): one table per StageGroup,
   // scoped like the public pages and `GET /standings?stageId=`
   // (`resolveStageScope`, groups perGroup, via the reports' stage loader). Only
   // a round robin whose rounds carry a stage can be grouped; every other
   // tournament reads as before, without a stage query.
+  const stageRounds =
+    tournament.roundsList.length > 0 || stageRows.length === 0
+      ? tournament.roundsList
+      : completedRounds.map((r) => ({ roundNumber: r.roundNumber, stageId: stageRows[0].id }));
   const groupedStage =
-    canHaveStageGroups(tournament.type) && tournament.roundsList.some((r) => r.stageId)
+    canHaveStageGroups(tournament.type) && stageRounds.some((r) => r.stageId)
       ? await loadReportFirstStage(
           id,
-          tournament.roundsList.map((r) => ({ roundNumber: r.roundNumber, status: "COMPLETED", stageId: r.stageId })),
+          stageRounds.map((r) => ({ roundNumber: r.roundNumber, status: "COMPLETED", stageId: r.stageId })),
           tournament.type,
         )
       : null;
@@ -563,7 +619,7 @@ export default async function StandingsPage({
           tables: await Promise.all(
             groups.map(async (g) => ({
               group: { id: g.id, label: g.label },
-              standings: await loadScoreStandings(id, true, selectedRound, g.scope),
+              standings: await loadScoreStandings(id, true, selectedRound, scopeAt(g.scope, at)),
             })),
           ),
         }
@@ -572,13 +628,19 @@ export default async function StandingsPage({
           tables: await Promise.all(
             groups.map(async (g) => ({
               group: { id: g.id, label: g.label },
-              standings: await loadScoreStandings(id, false, selectedRound, g.scope),
+              standings: await loadScoreStandings(id, false, selectedRound, scopeAt(g.scope, at)),
             })),
           ),
         }
     : await loadClassicStandings(id, tournament.type, {
         round: selectedRound,
+        ...(live ? { live } : {}),
       });
+  const changes = await changesSince(at.before, loaded, categoryParam !== undefined, async (round) =>
+    groups
+      ? { tables: await Promise.all(groups.map(async (g) => ({ standings: await loadScoreStandings(id, isTeam, round, g.scope) }))) }
+      : loadClassicStandings(id, tournament.type, { round }),
+  );
 
   const teamTranslations = {
     rank: ts("rank"),
@@ -596,7 +658,7 @@ export default async function StandingsPage({
     footer: ts("teamStandingsFooter", {
       round: selectedRound,
       total: tournament.rounds,
-      completed: completedRounds.length,
+      completed: finishedRounds.length,
     }),
     round: tc("round"),
     withdrawn: ts("withdrawn"),
@@ -625,7 +687,7 @@ export default async function StandingsPage({
     footer: ts("standingsFooter", {
       round: selectedRound,
       total: tournament.rounds,
-      completed: completedRounds.length,
+      completed: finishedRounds.length,
     }),
     round: tc("round"),
     players: tc("players"),
@@ -647,6 +709,7 @@ export default async function StandingsPage({
           <h2 className="bg-h2">{ts("standings")}</h2>
           <span style={{ flex: 1 }} />
           <HallLinks tournamentId={id} view="standings" round={selectedRound} category={categoryParam} />
+          <LiveChessPlayersButton tournamentId={id} players={tournament._count.players} />
           <Link
             href={`/tournaments/${id}`}
             className="bg-btn ghost sm print:hidden"
@@ -661,13 +724,15 @@ export default async function StandingsPage({
           </p>
         )}
 
-      <LiveStageTable tournamentId={id} surface="dashboard" />
+      {refresher}
       <GroupComparisons tournamentId={id} surface="dashboard" />
       {wamView && <WamGroupBar view={wamView} tournamentId={id} knockout={isGroupKnockout(tournament)} />}
       <PhaseOverallNote phases={roundPhasesOf(tournament)} />
+      <TableStatus at={at} />
       {loaded.category === "wam" ? (
         <WamStandingsView
           tournamentId={id}
+          changes={changes}
           result={{ ...loaded.standings, groups: inGroupOnShow(loaded.standings.groups, wamView, (g) => g.groupName) }}
           translations={{
             rank: individualTranslations.rank,
@@ -697,7 +762,8 @@ export default async function StandingsPage({
           }}
           completedRounds={completedRounds}
           selectedRound={selectedRound}
-          tableRule={tableRule}
+          tableRule={live ? { ...tableRule, live: true } : tableRule}
+          changes={changes}
           translations={teamTranslations}
           zoneSlots={zoneSlots}
           zoneLabels={zoneLabels}
@@ -711,10 +777,11 @@ export default async function StandingsPage({
           completedRounds={completedRounds}
           selectedRound={selectedRound}
           categoryParam={categoryParam}
+          changes={changes}
           translations={individualTranslations}
         />
       )}
-      <PhaseTables tournament={tournament} round={selectedRound} groups={groups} group={wamView?.selected} />
+      <PhaseTables tournament={tournament} round={selectedRound} groups={groups} group={wamView?.selected} live={live} />
       </div>
     </div>
   );
@@ -727,8 +794,10 @@ async function IndividualStandingsView({
   completedRounds,
   selectedRound,
   categoryParam,
+  changes,
   translations,
 }: {
+  changes: RankChanges;
   tournamentId: string;
   /** One table, or one per group of a grouped stage. */
   tables: StandingsTable<StandingsResult>[];
@@ -757,6 +826,8 @@ async function IndividualStandingsView({
   };
 }) {
   const format = await getFormat();
+  const used = await loadUsedRatings(tournamentId);
+  const tT = await getTranslations("tournament");
   const categories = tournament.categoryConfigs;
   // Each table keeps the rows of the selected category (a group without one is
   // omitted, open issues A12); ranks are renumbered per table.
@@ -837,13 +908,13 @@ async function IndividualStandingsView({
       {displayTables.map(({ group, standings, rows: displayRows }) => {
         const showDwz = anyPlayerHasRatingPreview(standings.rows);
         const table = (
-      <div key={group?.id ?? "all"} className="overflow-x-auto rounded-md border">
+      <LiveRows key={group?.id ?? "all"} className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm" aria-labelledby={group ? groupHeadingId(group.id) : undefined}>
           <thead>
             <tr className="border-b bg-muted/50">
               <th className="px-3 py-2 text-left font-medium">{translations.rank}</th>
               <th className="px-3 py-2 text-left font-medium">{translations.name}</th>
-              <th className="px-3 py-2 text-right font-medium">{translations.rating}</th>
+              <RatingHeads used={used} className="px-3 py-2 text-right font-medium" label={tT("ratingHeaderFide", { fideType: used.head ?? "NONE" })} />
               <th className="px-3 py-2 text-right font-medium">{translations.score}</th>
               {showDwz && (
                 <th
@@ -865,8 +936,8 @@ async function IndividualStandingsView({
           </thead>
           <tbody>
             {displayRows.map((row) => (
-              <tr key={row.playerId} className={withdrawnRowClass("border-b", row.withdrawn)}>
-                <td className="px-3 py-2">{row.rank}</td>
+              <tr key={row.playerId} data-live-row={row.playerId} className={withdrawnRowClass("border-b", row.withdrawn)}>
+                <td className="px-3 py-2 whitespace-nowrap">{row.rank}<RankChange changes={changes} id={row.playerId} /></td>
                 <td className="px-3 py-2 font-medium whitespace-nowrap">
                   <Link
                     href={`/tournaments/${tournamentId}/players/${row.playerId}`}
@@ -878,8 +949,7 @@ async function IndividualStandingsView({
                   {/* The place in the whole table, also under a category filter. */}
                   <StageMark surface="dashboard" tournamentId={tournamentId} entrantId={row.playerId} place={standings.rows.findIndex((r) => r.playerId === row.playerId) + 1} />
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">
-                  {row.rating}
+                <RatingCells used={used} id={row.playerId} rating={row.rating} className="px-3 py-2 text-right tabular-nums">
                   {row.currentRating !== row.rating && (
                     <span
                       className="ml-1 text-xs text-muted-foreground"
@@ -888,7 +958,7 @@ async function IndividualStandingsView({
                       ({row.currentRating})
                     </span>
                   )}
-                </td>
+                </RatingCells>
                 <td className="px-3 py-2 text-right font-semibold">
                   {format.score(row.score)}
                 </td>
@@ -910,7 +980,7 @@ async function IndividualStandingsView({
             ))}
           </tbody>
         </table>
-      </div>
+      </LiveRows>
         );
         return group ? (
           <GroupSection key={group.id} group={group}>
@@ -993,8 +1063,10 @@ function KoTeamStandingsView({
 async function WamStandingsView({
   tournamentId,
   result,
+  changes,
   translations,
 }: {
+  changes: RankChanges;
   tournamentId: string;
   result: WamStandingsResult;
   translations: {
@@ -1008,6 +1080,8 @@ async function WamStandingsView({
   const tc = await getTranslations("common");
   const format = await getFormat();
 
+  const used = await loadUsedRatings(tournamentId);
+  const tT = await getTranslations("tournament");
   const dwzPreviewLabel = ts("dwzPreview");
   const dwzPreviewTooltip = ts("dwzPreviewTooltip");
 
@@ -1028,13 +1102,13 @@ async function WamStandingsView({
               )
             </span>
           </h3>
-          <div className="overflow-x-auto rounded-md border">
+          <LiveRows className="overflow-x-auto rounded-md border">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="px-3 py-2 text-left font-medium">{translations.rank}</th>
                   <th className="px-3 py-2 text-left font-medium">{translations.name}</th>
-                  <th className="px-3 py-2 text-right font-medium">{translations.rating}</th>
+                  <RatingHeads used={used} className="px-3 py-2 text-right font-medium" label={tT("ratingHeaderFide", { fideType: used.head ?? "NONE" })} />
                   <th className="px-3 py-2 text-right font-medium">{translations.score}</th>
                   {showDwz && (
                     <th
@@ -1056,15 +1130,14 @@ async function WamStandingsView({
               </thead>
               <tbody>
                 {group.standings.rows.map((row, i) => (
-                  <tr key={row.playerId} className={withdrawnRowClass("border-b", row.withdrawn)}>
-                    <td className="px-3 py-2">{row.rank}</td>
+                  <tr key={row.playerId} data-live-row={row.playerId} className={withdrawnRowClass("border-b", row.withdrawn)}>
+                    <td className="px-3 py-2 whitespace-nowrap">{row.rank}<RankChange changes={changes} id={row.playerId} /></td>
                     <td className="px-3 py-2 font-medium whitespace-nowrap">
                       <PlayerName id={row.playerId} name={row.name} />
                       {row.withdrawn && <span className="ml-2 text-xs text-muted-foreground">({ts("withdrawn")})</span>}
                       <StageMark surface="dashboard" tournamentId={tournamentId} entrantId={row.playerId} place={i + 1} />
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {row.rating}
+                    <RatingCells used={used} id={row.playerId} rating={row.rating} className="px-3 py-2 text-right tabular-nums">
                       {row.currentRating !== row.rating && (
                         <span
                           className="ml-1 text-xs text-muted-foreground"
@@ -1073,7 +1146,7 @@ async function WamStandingsView({
                           ({row.currentRating})
                         </span>
                       )}
-                    </td>
+                    </RatingCells>
                     <td className="px-3 py-2 text-right font-semibold">
                       {format.score(row.score)}
                     </td>
@@ -1095,7 +1168,7 @@ async function WamStandingsView({
                 ))}
               </tbody>
             </table>
-          </div>
+          </LiveRows>
         </div>
         );
       })}

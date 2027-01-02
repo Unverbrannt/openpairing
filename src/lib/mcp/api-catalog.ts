@@ -23,6 +23,8 @@
 // - `curated` names the B3 tools that wrap the route; `[]`/absent means the
 //   route is reachable only through `call_api`.
 
+import { announcementOptionsSchema } from "@/lib/announcement/options";
+import { byeRulesPutSchema, byeSetSchema } from "@/lib/validations/byes";
 import { swissGroupsSchema } from "@/lib/validations/swiss-groups";
 import { z } from "zod";
 import { isDestructiveApiRoute, normalizeApiPath } from "@/lib/api-token/scope";
@@ -32,8 +34,12 @@ import { adminUserCreateSchema, adminUserPatchSchema } from "@/lib/validations/a
 import { accessSlipIssueSchema, accessSlipRevokeSchema } from "@/lib/validations/access-slips";
 import { fideSyncJobSchema, percentileBackfillSchema } from "@/lib/validations/admin-jobs";
 import { backupSchema } from "@/lib/validations/backup";
+import { projectorLiveSchema } from "@/lib/hall/projector-live";
 import {
   broadcastManualMatchSchema,
+  broadcastPreviewSchema,
+  broadcastRelayIngestSchema,
+  broadcastSettingsSchema,
   broadcastSourceSchema,
   broadcastSourceUpdateSchema,
   broadcastTestConnectionSchema,
@@ -425,6 +431,16 @@ const SPECS: ApiRouteSpec[] = [
     description:
       "Add, change or remove (result null) the missed-round byes of a player in completed rounds (Swiss). FIDE mode: zero or the requested-bye value, else an explained block (breakGlass).",
     body: missedRoundsBodySchema, curated: ["set_player_missed_rounds"] },
+  { method: "GET", path: `${T}/byes`, tier: "read", group: "players", response: "json",
+    description: "Byes on request (individual Swiss): the rules per round (points, null = not allowed), the deadline in hours, and every bye with player, round, points, status." },
+  { method: "PUT", path: `${T}/byes`, tier: "write", group: "players", response: "json",
+    description: "Set the rules for byes. preview:true only lists the byes they would change; applyToPaired:true also changes rounds already paired (the standings change).",
+    body: byeRulesPutSchema },
+  { method: "POST", path: `${T}/byes`, tier: "write", group: "players", response: "json",
+    description: "Enter, change or confirm a player's bye in a round, after the deadline and against the rules too. A paired round answers 409 BYE_DECISION (opponent, free): send decision opponentFree | pairWithFree | later. A finished round needs confirmScored:true. The player gets a mail.",
+    body: byeSetSchema },
+  { method: "DELETE", path: `${T}/byes`, tier: "write", group: "players", response: "json",
+    description: "Remove a player's bye while the round is not paired. The player gets a mail.", query: ["playerId", "roundNumber"] },
   { method: "DELETE", path: `${T}/players`, tier: "write", group: "players", response: "json",
     description:
       "Remove ALL players (only while no game was paired; otherwise the explained block DELETE_ALL_PLAYERS_WITH_GAMES offers withdrawing everyone).",
@@ -518,7 +534,11 @@ const SPECS: ApiRouteSpec[] = [
     description: "Set players excluded from pairing in a round.",
     body: exclusionPutSchema, curated: ["set_round_exclusions"] },
   { method: "GET", path: `${T}/snapshot/pairings`, tier: "read", group: "rounds", response: "json",
-    description: "The current round's pairings as the hall's projector view shows them (the public kiosk's snapshot, for unpublished tournaments too).", curated: [] },
+    description: "The current round's pairings as the public kiosk's snapshot shows them, for unpublished tournaments too.", curated: [] },
+  { method: "GET", path: `${T}/snapshot/games`, tier: "read", group: "rounds", response: "json",
+    description: "The live games as the public kiosk's snapshot shows them, for unpublished tournaments too.", curated: [] },
+  { method: "GET", path: `${T}/live-version`, tier: "read", group: "rounds", response: "json",
+    description: "A short word that changes when the standings, the pairings or the starting list do; the open pages poll it." },
   { method: "GET", path: `${T}/standings`, tier: "read", group: "rounds", response: "json",
     description: "Standings with tiebreak columns, optionally after a given round, for one stage (a single-stage tournament's one stage pairing the type's system without groups: the answer without stageId plus the stages summary), or a specific view.",
     query: ["round", "stageId", "view"], curated: ["get_standings"] },
@@ -813,6 +833,10 @@ const SPECS: ApiRouteSpec[] = [
   // ── Exports / backups ────────────────────────────────────────────────
   { method: "GET", path: `${T}/export/trf`, tier: "read", group: "exports", response: "text",
     description: "FIDE TRF export, optionally for one stage. `check=1` returns JSON listing players missing birth date, FIDE ID or federation (FIDE does not rate them) instead of the file.", query: ["stageId", "check"], curated: ["export_trf"] },
+  { method: "GET", path: `${T}/export/pgn`, tier: "read", group: "exports", response: "binary",
+    description: "The pairings of a round as PGN, with the results and moves known so far (open games end with *; byes are left out). `round` (default: the latest paired), `boards=1,2,7`, `files=one|zip`. `check=1` returns JSON { rounds, round, games: [{ board, gameNo, white, black, result, hasMoves }] }.", query: ["round", "boards", "files", "check"] },
+  { method: "GET", path: `${T}/export/livechess-players`, tier: "read", group: "exports", response: "binary",
+    description: "Every player as a PGN for DGT LiveChess, before the draw: places 1-2, 3-4 ... stand as opponents. A player list, not the pairings; nothing is stored." },
   { method: "GET", path: `${T}/export/formats`, tier: "read", group: "exports", response: "binary",
     description: "FIDE rating files of a tournament with several formats: one TRF per format with only that format's rated games (no forfeits, tiebreak or Armageddon games). `check=1` returns JSON { afterDecision, files: [{ format, fileName, games, rounds, missing, unrated }] }. `afterDecision=1` includes games played after the match was decided (FIDE waiver).", query: ["format", "check", "afterDecision"] },
   { method: "GET", path: `${T}/export/dwz`, tier: "read", group: "exports", response: "text",
@@ -858,6 +882,26 @@ const SPECS: ApiRouteSpec[] = [
   { method: "POST", path: `${T}/broadcast/games/{gameId}/match`, tier: "write", group: "broadcast", response: "json",
     description: "Manually match a broadcast game to a pairing.", body: broadcastManualMatchSchema,
     curated: ["match_broadcast_game"] },
+  { method: "GET", path: `${T}/broadcast/settings`, tier: "read", group: "broadcast", response: "json",
+    description: "The broadcast's settings: public delay in minutes, whether staff see it undelayed, whether recognised results are entered by themselves; with the projector's secret key and live boards." },
+  { method: "PATCH", path: `${T}/broadcast/settings`, tier: "write", group: "broadcast", response: "json",
+    description: "Change the public delay (0-120 minutes), staff view and automatic entry of recognised results. Entered results are never overwritten.", body: broadcastSettingsSchema },
+  { method: "POST", path: `${T}/projector-link`, tier: "write", group: "broadcast", response: "json",
+    description: "Make a new secret projector link (/projector/{id}?key=...); the one before stops working.", body: "none" },
+  { method: "GET", path: "/api/projector/{id}/pairings", tier: "read", group: "broadcast", response: "json",
+    description: "The current round's pairings as the projector shows them, never delayed." },
+  { method: "GET", path: "/api/projector/{id}/standings", tier: "read", group: "broadcast", response: "json",
+    description: "The table as the projector shows it: a round under way counts with the results so far (open: games finished of how many), never delayed." },
+  { method: "GET", path: "/api/projector/{id}/bracket", tier: "read", group: "broadcast", response: "json",
+    description: "The tournament's bracket, or one per group, as the projector shows it, never delayed; empty without a knockout." },
+  { method: "GET", path: "/api/projector/{id}/games", tier: "read", group: "broadcast", response: "json",
+    description: "The live games of a round as the projector shows them, never delayed: players with rating and points, last move, clocks, result.", query: ["round"] },
+  { method: "GET", path: "/api/projector/{id}/round", tier: "read", group: "broadcast", response: "json",
+    description: "The newest round in numbers (games, results by colour, biggest surprise, leader) as the projector shows it, never delayed." },
+  { method: "GET", path: "/api/projector/{id}/clock", tier: "read", group: "broadcast", response: "json",
+    description: "The round clock with the server's time, for the projector." },
+  { method: "PUT", path: "/api/projector/{id}/settings", tier: "write", group: "broadcast", response: "json",
+    description: "The projector's live boards: number, seconds between changes, fixed boards, minutes a finished board stays.", body: projectorLiveSchema },
   { method: "POST", path: `${T}/broadcast/test-connection`, tier: "write", group: "broadcast", response: "json",
     description: "Test a broadcast source configuration without saving it.", body: broadcastTestConnectionSchema,
     curated: ["test_broadcast_connection"] },
@@ -865,6 +909,13 @@ const SPECS: ApiRouteSpec[] = [
     description: "Upload PGN text into the tournament's PGN-upload source.",
     body: "multipart", bodyHint: 'multipart/form-data with field "file" (PGN), or the raw PGN text as body',
     curated: ["upload_broadcast_pgn"] },
+
+  { method: "POST", path: `${T}/broadcast/preview`, tier: "write", group: "broadcast", response: "json",
+    description: "Where the games of a PGN text would be matched (round, board, pairing found or the reason why not). Writes nothing.",
+    body: broadcastPreviewSchema },
+  { method: "POST", path: `${T}/broadcast/sources/{sourceId}/push`, tier: "write", group: "broadcast", response: "json",
+    description: "Send the changed games of a LOCAL_FOLDER source as PGN text; games not in it stay as they are. 409 SOURCE_PAUSED while the source is paused.",
+    body: broadcastRelayIngestSchema },
 
   // ── Online play (docs/plans/online-play.md) ──────────────────────────
   { method: "GET", path: `${T}/online`, tier: "read", group: "broadcast", response: "json",
@@ -898,6 +949,17 @@ const SPECS: ApiRouteSpec[] = [
   { method: "POST", path: `${T}/description/upload`, tier: "write", group: "images", response: "json",
     description: "Upload an image for the tournament description; returns its URL.",
     body: "multipart", bodyHint: 'multipart/form-data with field "file" (image)', curated: [] },
+  { method: "GET", path: `${T}/announcement`, tier: "read", group: "images", response: "json",
+    description: "The tournament's announcement: the published PDF, the choices for a generated one, facts nobody entered (missing) and facts changed since it was made (changed).", curated: [] },
+  { method: "PUT", path: `${T}/announcement`, tier: "write", group: "images", response: "json",
+    description: "Set the choices for the generated announcement (language, hidden sections, own texts, logo, QR code). Publishes nothing.", body: announcementOptionsSchema, curated: [] },
+  { method: "POST", path: `${T}/announcement`, tier: "write", group: "images", response: "json",
+    description: "Upload an announcement (PDF, 8 MB at most; public at once, replaces the one before) or a logo for the generated one.",
+    body: "multipart", bodyHint: "multipart/form-data: file, kind (file | logo)", curated: [] },
+  { method: "DELETE", path: `${T}/announcement`, tier: "write", group: "images", response: "json",
+    description: "Delete the published announcement; `?what=logo` only the logo.", query: ["what"], body: "none", curated: [] },
+  { method: "POST", path: `${T}/announcement/publish`, tier: "write", group: "images", response: "json",
+    description: "Make the announcement from the tournament's data and publish it.", body: "none", curated: [] },
 
   // ── Events ───────────────────────────────────────────────────────────
   { method: "GET", path: "/api/events", tier: "read", group: "events", response: "json",
@@ -1157,6 +1219,8 @@ const SPECS: ApiRouteSpec[] = [
   { method: "GET", path: `${P}/tournament.json`, tier: "public", group: "public", response: "json",
     description: "Full public tournament bundle: info, players, schedule, standings, pairings and bracket or crosstable.",
     curated: ["get_public_tournament"] },
+  { method: "GET", path: `${P}/live-version`, tier: "public", group: "public", response: "json",
+    description: "A short word that changes when the public standings, pairings or starting list do; delayed results do not change it early." },
   { method: "GET", path: `${P}/standings.json`, tier: "public", group: "public", response: "json",
     description: "Public standings, optionally after a round or for a category (a grouped stage: one table per group).", query: ["round", "category"],
     curated: [] },
@@ -1187,6 +1251,8 @@ const SPECS: ApiRouteSpec[] = [
   { method: "GET", path: `${P}/statistics.json`, tier: "public", group: "public", response: "json",
     description: "Player statistics of a league division: top scorers, best percentage with the minimum games, best per board.",
     curated: [] },
+  { method: "GET", path: `${P}/statistics`, tier: "public", group: "public", response: "json",
+    description: "A tournament's statistics (course, field, games, highlights), the rounds in numbers and the games they rest on; live boards count as late as the public sees them." },
   { method: "GET", path: `${P}/matches/{matchId}`, tier: "public", group: "public", response: "json",
     description: "Public match card of one league match: teams, date, venue, boards and results by the division's release flags.",
     curated: [] },
@@ -1288,6 +1354,8 @@ const SPECS: ApiRouteSpec[] = [
     curated: [] },
   { method: "GET", path: `${PL}/export.json`, tier: "public", group: "public", response: "json",
     description: "Player search export (JSON).", query: ["q", "club", "type", "limit", "offset"], curated: [] },
+  { method: "GET", path: `${PL}/{slugOrId}/statistics`, tier: "public", group: "public", response: "json",
+    description: "A player's statistics from results, moves and clock times with the games they rest on; 404 when the player keeps them private." },
   { method: "GET", path: `${PL}/search`, tier: "public", group: "public", response: "json",
     description: "Public player search.", query: ["q", "club", "type", "limit", "offset"], curated: [] },
   { method: "GET", path: "/api/public/dwz/search", tier: "public", group: "public", response: "json",
@@ -1344,6 +1412,8 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = Object.freeze([
   // Club rating: links the signed-in account to a club member.
   { method: "POST", path: "/api/league/clubs/join", reason: "auth-bootstrap" },
   { method: "POST", path: "/api/account/change-password", reason: "auth-bootstrap" },
+  { path: "/api/account/player-details", reason: "auth-bootstrap" },
+  { method: "PUT", path: "/api/account/player-profiles/{id}", reason: "auth-bootstrap" },
   { method: "POST", path: "/api/account/players/{profileKey}/split", reason: "auth-bootstrap" },
   { method: "POST", path: "/api/me/tokens", reason: "auth-bootstrap" },
   // Impersonation.
@@ -1416,6 +1486,8 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = Object.freeze([
   { method: "GET", path: `${PL}/{slugOrId}/badge.svg`, reason: "browser-asset" },
   { method: "GET", path: `${PL}/{slugOrId}/games.pgn`, reason: "browser-asset" },
   { method: "GET", path: `${T}/images/{imageId}/file`, reason: "browser-asset" },
+  { method: "GET", path: `${T}/announcement/preview`, reason: "browser-asset" },
+  { method: "GET", path: `${P}/announcement`, reason: "browser-asset" },
   { method: "GET", path: "/api/admin/jobs/{id}/stream", reason: "sse" },
   { method: "GET", path: `${T}/online/stream`, reason: "sse" },
   { method: "GET", path: `${P}/online/games/{gameId}/stream`, reason: "sse" },

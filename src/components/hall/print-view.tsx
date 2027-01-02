@@ -1,5 +1,6 @@
 "use client";
 
+import { byeLabel } from "@/lib/byes/label";
 import { useGameFormat } from "@/components/match-format/game-format";
 import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
@@ -17,11 +18,12 @@ export function PrintView({ tournamentName, content }: { tournamentName: string;
   const t = useTranslations("hall");
   const tc = useTranslations("common");
   const tk = useTranslations("kiosk");
+  const tBye = useTranslations("byes");
   const tp = useTranslations("player");
   const ts = useTranslations("standings");
   const tt = useTranslations("team");
   const tl = useTranslations("leaguePublic");
-  const tcl = useTranslations("clubs");
+  const tT = useTranslations("tournament");
   const tPage = useTranslations("pagination");
   const tPrint = useTranslations("print");
   const tRoot = useTranslations();
@@ -52,6 +54,7 @@ export function PrintView({ tournamentName, content }: { tournamentName: string;
           points: tc("score"),
           result: content.data.matches ? t("matchResult") : tc("result"),
           bye: tk("bye"),
+          byeOf: (row) => byeLabel(row, { requested: (points) => tBye("label", { points }), allocated: tk("bye") }),
           name: tc("name"),
           colour: content.data.team ? "" : tp("color"),
           opponent: tp("opponent"),
@@ -61,16 +64,15 @@ export function PrintView({ tournamentName, content }: { tournamentName: string;
           rank: ts("rank"),
           name: tc("name"),
           club: tc("club"),
-          elo: tcl("colElo"),
-          rating: tc("rating"),
-          averageRating: ts("avgRtg"),
+          rating: tT("ratingHeaderFide", { fideType: content.data.ratingHead ?? "NONE" }),
+          averageRating: tT("avgRatingHeaderShortFide", { fideType: content.data.ratingHead ?? "NONE" }),
           points: tc("score"),
           matchPoints: ts("mp"),
           gamePoints: ts("gp"),
           withdrawn: ts("withdrawn"),
           group,
         });
-  }, [content, sort, locale, t, tc, tk, tp, ts, tcl]);
+  }, [content, sort, locale, t, tc, tk, tp, ts, tT]);
 
   const round = content.view === "pairings" && content.data.roundLabel ? renderStageRoundLabel(content.data.roundLabel, tRoot) : `${tc("round")} ${data.round}`;
   const subtitle =

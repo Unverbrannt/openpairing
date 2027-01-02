@@ -1,3 +1,4 @@
+import type { FideRatingFlavour } from "@/lib/rating-lists/fide-fallback";
 import type { useTranslations } from "next-intl";
 import type { SortingDisplay } from "@/generated/prisma/client";
 import type { FilterableCategory } from "@/lib/category/player-filter";
@@ -17,6 +18,8 @@ export interface Player {
   ratingInternational: number;
   ratingNationalAtStart: number | null;
   ratingInternationalAtStart: number | null;
+  /** `Player.fideRatings` (`readFideRatings`). */
+  fideRatings?: unknown;
   fideId: string | null;
   nationalId: string | null;
   birthDate: string | null;
@@ -61,8 +64,11 @@ export interface PlayerTableProps {
   rrGrouped?: boolean;
   /** A club seeded the field by its own rating (`isSeededByClubRating`): no rating order to compare with. */
   clubSeeded?: boolean;
+  /** The starting numbers follow the list by themselves until round 1 (`sortStartRankAuto`). */
+  orderAutomatic?: boolean;
   hasRounds?: boolean;
   fideRatingType?: string;
+  ratingLists?: FideRatingFlavour[];
   /** Foreign ARBITER viewing someone else's tournament: hide every mutating control. */
   readOnly?: boolean;
   /** Pre-start sibling tournaments in the same event that players may be moved to. */
@@ -105,6 +111,10 @@ export interface PlayerColumnsContext {
   th: Translator;
   canMove: boolean;
   hasRounds: boolean;
+  /** The tournament's FIDE list, which the column of FIDE numbers is named after. */
+  fideRatingType?: string;
+  /** The lists of a tournament in several formats, one column each. */
+  ratingLists?: FideRatingFlavour[];
   isSchoolTournament: boolean;
   rrMode: string;
   readOnly: boolean;

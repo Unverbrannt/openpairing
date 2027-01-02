@@ -1,5 +1,6 @@
 "use client";
 
+import { FIDE_LIST_NAME, fideListOf } from "@/lib/rating-lists/used-rating";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useEffect, useRef } from "react";
@@ -23,6 +24,8 @@ import {
   PLAYER_REMARK_MAX_LENGTH,
 } from "@/lib/validations/player";
 import { isSystem, isTeamSystem } from "@/lib/tournament-types";
+import { PlayerByeEditor } from "@/components/byes/player-bye-editor";
+import { offersByes } from "@/lib/byes/rules";
 import { PlayerSearchModal } from "./player-search-modal";
 import {
   FideModeBreakGlassDialog,
@@ -41,6 +44,7 @@ import { useMissedRoundsEditor } from "./use-missed-rounds-editor";
 
 interface Player {
   id: string;
+  active?: boolean;
   startingRank: number;
   name: string;
   title: string | null | undefined;
@@ -99,6 +103,7 @@ export function PlayerForm({
 }: PlayerFormProps) {
   const t = useTranslations("player");
   const tc = useTranslations("common");
+  const tb = useTranslations("byes");
   const tf = useTranslations("fideMode");
   const tps = useTranslations("playerSearch");
   const [loading, setLoading] = useState(false);
@@ -412,7 +417,7 @@ export function PlayerForm({
                 {errors.ratingNational && <p className="text-xs text-red-500">{errors.ratingNational.message}</p>}
               </div>
               <div className="space-y-1">
-                <Label htmlFor="ratingInternational">{t("intRating")}</Label>
+                <Label htmlFor="ratingInternational">{FIDE_LIST_NAME[fideListOf(fideRatingType)]}</Label>
                 <Input
                   id="ratingInternational"
                   type="number"
@@ -581,6 +586,14 @@ export function PlayerForm({
               {errors.staffRemark && <p className="text-sm text-red-500">{errors.staffRemark.message}</p>}
             </div>
           </fieldset>
+
+          {/* Byes per round (docs/plans/profile-broadcast-statistics.md, step 4). */}
+          {offersByes({ type: tournamentType ?? "" }) &&
+            (editingPlayer ? (
+              editingPlayer.active !== false && <PlayerByeEditor key={editingPlayer.id} tournamentId={tournamentId} playerId={editingPlayer.id} />
+            ) : (
+              <p className="text-xs text-muted-foreground">{tb("afterSaving")}</p>
+            ))}
 
           {/* Late entry: missed rounds / notice (add), missed rounds (edit). */}
           {!isEdit && (

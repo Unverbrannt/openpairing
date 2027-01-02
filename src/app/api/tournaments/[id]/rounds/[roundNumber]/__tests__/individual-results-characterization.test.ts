@@ -297,6 +297,7 @@ describe("individual results — entry vs override classification", () => {
         "syncTournamentStatus ["t1"]",
         "db.tournament.findUnique {"where":{"id":"t1"}}",
         "db.round.findUnique {"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":1,"tournamentId":"t1"}}}",
         "db.tournament.findUnique {"select":["type"],"where":{"id":"t1"}}",
         "db.round.findUnique {"include":["pairings","teamPairings"],"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
       ]
@@ -333,6 +334,7 @@ describe("individual results — entry vs override classification", () => {
         "syncTournamentStatus ["t1"]",
         "db.tournament.findUnique {"where":{"id":"t1"}}",
         "db.round.findUnique {"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":1,"tournamentId":"t1"}}}",
         "db.tournament.findUnique {"select":["type"],"where":{"id":"t1"}}",
         "db.round.findUnique {"include":["pairings","teamPairings"],"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
       ]
@@ -565,6 +567,7 @@ describe("individual results — KNOCKOUT round status (slot-based)", () => {
         "db.round.findUnique {"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
         "db.round.findMany {"orderBy":{"roundNumber":"asc"},"select":["id","koBracketType","koManualResolutions","koParentRoundNumber","koRoundIndex","koTiebreakStage","pairings","roundNumber","status"],"where":{"status":{"not":"PENDING"},"tournamentId":"t1"}}",
         "db.player.findMany {"select":["active","id"],"where":{"tournamentId":"t1"}}",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":1,"tournamentId":"t1"}}}",
         "db.tournament.findUnique {"select":["type"],"where":{"id":"t1"}}",
         "db.round.findUnique {"include":["pairings","teamPairings"],"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
       ]

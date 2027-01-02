@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { exit, parseBody, route } from "@/lib/api/route";
@@ -49,6 +50,7 @@ export const POST = route<Params>("POST /api/public/tournaments/[slugOrId]/my-ro
     const outcome = await withdrawPlayer(tournament.id, body.playerId, body.reason, actor);
     if (outcome !== "ok") return NextResponse.json({ error: t(outcome === "already" ? "alreadyWithdrawn" : "playerNotFound") }, { status: outcome === "already" ? 409 : 404 });
     await fillFreedPlaces(tournament.id);
+    await keepStartingOrder(tournament.id);
   } else {
     const outcome = await reportGame(tournament.id, body);
     if (outcome === "notFound") return NextResponse.json({ error: t("reportNotYours") }, { status: 404 });

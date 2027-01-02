@@ -3,7 +3,7 @@ import { PlayerName } from "@/components/pairing/player-card";
 import { useTranslations } from "next-intl";
 import { buildKoRoundLabel } from "@/lib/knockout";
 import { BOX_TABLE, DIAGRAM, boxSize, fitTree, gameWidth, roundKeyOf, stripCount, treeLayout, type TreeLayout, type TreeOptions } from "@/lib/knockout/diagram-layout";
-import { doubleTreeLayout } from "@/lib/knockout/double-elim-layout";
+import { doubleTreeLayout, type DoubleTreeLayout } from "@/lib/knockout/double-elim-layout";
 import type { BracketSection, BracketView, MatchCell, MatchOrigin, MatchView, MatchViewSide } from "@/lib/knockout/match-view";
 import { columnHeads, headText, outcome } from "./match-table";
 import { useGameFormat } from "@/components/match-format/game-format";
@@ -63,11 +63,21 @@ export function DoubleBracketDiagram({
   available?: number | null;
   onSelect?: (match: MatchView) => void;
 }) {
-  const t = useTranslations("knockout");
   const natural = boxSize(bracket.sections.flatMap((s) => s.columns));
   const strips = (kind: BracketSection["kind"]) => bracket.sections.find((s) => s.kind === kind)?.columns.filter((c) => !hidden?.has(roundKeyOf(c))).length ?? 0;
   const { box, columnGap } = fitTree(Math.max(strips("WINNER"), strips("LOSER")) + strips("GRAND_FINAL"), natural, available);
   const layout = doubleTreeLayout(bracket, { hidden, box, columnGap });
+  const { labelOf, originText } = useBracketWords(bracket);
+  return (
+    <TreeCanvas layout={layout} box={box} labelOf={labelOf} originText={originText} onSelect={onSelect}>
+      <BracketHeadings layout={layout} />
+    </TreeCanvas>
+  );
+}
+
+/** The names of a bracket's rounds, and where the player of an open place comes from. */
+export function useBracketWords(bracket: BracketView) {
+  const t = useTranslations("knockout");
   const labelOf = (column: { koBracketType: string; koRoundIndex: number }) =>
     buildKoRoundLabel({ koBracketType: column.koBracketType, koRoundIndex: column.koRoundIndex, koTiebreakStage: null }, bracket.winnerRounds, t, bracket.double);
   const originText = (origin: MatchOrigin) => {
@@ -76,24 +86,31 @@ export function DoubleBracketDiagram({
       round: origin.match === null ? name : t("tree.matchNo", { round: name, n: origin.match }),
     });
   };
+  return { labelOf, originText };
+}
+
+/** The names of the two brackets of a double elimination and the line between them. */
+export function BracketHeadings({ layout }: { layout: DoubleTreeLayout }) {
+  const t = useTranslations("knockout");
   return (
-    <TreeCanvas layout={layout} box={box} labelOf={labelOf} originText={originText} onSelect={onSelect}>
+    <>
       {layout.headings.map((h) => (
         <h3 key={h.kind} className="ko-tree-head" style={{ top: h.y }}>
           {t(h.kind === "WINNER" ? "bracketLabel.winners" : "bracketLabel.losers")}
         </h3>
       ))}
       {layout.dividerY !== null && <div className="ko-tree-divider" style={{ top: layout.dividerY }} role="separator" />}
-    </TreeCanvas>
+    </>
   );
 }
 
-function TreeCanvas({
+export function TreeCanvas({
   layout,
   box,
   labelOf,
   originText,
   onSelect,
+  fresh,
   children,
 }: {
   layout: TreeLayout;
@@ -101,6 +118,8 @@ function TreeCanvas({
   labelOf: (column: { koBracketType: string; koRoundIndex: number }) => string;
   originText?: (origin: MatchOrigin) => string;
   onSelect?: (match: MatchView) => void;
+  /** Keys of the matches whose result just came (projector). */
+  fresh?: ReadonlySet<string>;
   children?: ReactNode;
 }) {
   const t = useTranslations("knockout");
@@ -145,7 +164,7 @@ function TreeCanvas({
                       </>
                     )}
                   </span>
-                  <Box match={match} originText={originText} onSelect={onSelect} />
+                  <Box match={match} fresh={fresh?.has(match.key)} originText={originText} onSelect={onSelect} />
                 </div>
               ))}
             </section>
@@ -156,9 +175,9 @@ function TreeCanvas({
   );
 }
 
-function Box({ match, originText, onSelect }: { match: MatchView; originText?: (origin: MatchOrigin) => string; onSelect?: (match: MatchView) => void }) {
+function Box({ match, fresh = false, originText, onSelect }: { match: MatchView; fresh?: boolean; originText?: (origin: MatchOrigin) => string; onSelect?: (match: MatchView) => void }) {
   const halves = useHalves();
-  const className = `ko-tree-box ${match.status}`;
+  const className = `ko-tree-box ${match.status}${fresh ? " fresh" : ""}`;
   // One game: its score says it all. Several: the match table.
   const table = match.cells.length > 1;
   const from = (i: 0 | 1) => {

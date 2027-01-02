@@ -28,6 +28,7 @@ import { describe, test, expect, vi, beforeEach } from "vitest";
  */
 
 vi.mock("@/lib/score-sheets/store", () => ({ deleteSheetsOf: vi.fn() }));
+vi.mock("@/lib/seeding/auto-order", async (orig) => ({ ...(await orig<object>()), keepStartingOrder: vi.fn(async () => new Map()) }));
 vi.mock("next/server", () => ({
   NextResponse: {
     json: vi.fn((body: unknown, init?: { status?: number }) => ({ body, status: init?.status ?? 200 })),
@@ -301,6 +302,7 @@ describe("players resort", () => {
       RECOUNT,
       'tx.player.update {"where":{"id":"pA"},"data":{"startingRank":1}}',
       'tx.player.update {"where":{"id":"pB"},"data":{"startingRank":2}}',
+      'tx.tournament.updateMany {"where":{"id":"t1","sortStartRankAuto":false},"data":{"sortStartRankAuto":true}}',
       'tx.tournament.update {"where":{"id":"t1"},"data":{"sortingDisplay":"INTERNATIONAL_RATING"}}',
       "audit TOURNAMENT_SETTINGS_UPDATED",
     ]);

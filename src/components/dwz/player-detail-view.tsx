@@ -47,6 +47,7 @@ export async function PlayerDetailView({
   card,
   backHref,
   headerAction,
+  profileHref,
 }: {
   payload: DwzHistoryPayload;
   /** The player's figures and games over all stages. */
@@ -54,6 +55,8 @@ export async function PlayerDetailView({
   backHref: string;
   /** Extra control beside the back link (the public page's "Notify me" bell). */
   headerAction?: React.ReactNode;
+  /** The public profile: the statistics over all tournaments. */
+  profileHref?: string | null;
 }) {
   const tp = await getTranslations("player");
   const ts = await getTranslations("standings");
@@ -183,6 +186,14 @@ export async function PlayerDetailView({
           <h2 className="text-lg font-semibold">{(await getTranslations("playerCard"))("title")}</h2>
           <PlayerCardBody card={card} />
         </section>
+      )}
+
+      {profileHref && (
+        <p className="print:hidden">
+          <Link href={profileHref} className="bg-btn" data-testid="player-profile-link">
+            {(await getTranslations("playerCard"))("allStatistics")}
+          </Link>
+        </p>
       )}
 
       {chartSections.filter(Boolean)}

@@ -110,6 +110,7 @@ export const PLAYER_FIELDS = {
   // the lineup rules count a person's appearances by it).
   squadEntryId: copy,
   wamRatingBoost: copy,
+  fideRatings: copy,
 } satisfies Record<keyof typeof Prisma.PlayerScalarFieldEnum, FieldPolicy>;
 
 export const SUBGROUP_FIELDS = {
@@ -237,6 +238,7 @@ export const PAIRING_FIELDS = {
   gameFormat: copy,
   gameTimeControl: copy,
   gameWeight: copy,
+  byeRequested: copy,
   chess960Sp: copy,
   encounterResults: copyJson,
   createdAt: fresh,
@@ -334,6 +336,7 @@ export const EXCLUDED_ROUND_FIELDS = {
   requestedBy: copy,
   requestedAt: copy,
   note: copy,
+  points: copy,
   playerId: remap("player"),
   roundId: remap("round"),
 } satisfies Record<keyof typeof Prisma.ExcludedRoundScalarFieldEnum, FieldPolicy>;

@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
  * if the reload did not help, it stays on the notice instead of looping.
  */
 
+vi.mock("@/components/standings/live-refresher", () => ({ useLiveVersion: () => {} }));
 vi.mock("react", async (orig) => (await import("@/test/component-harness")).harnessReact(await orig()));
 vi.mock("sonner", () => ({ Toaster: () => null, toast: {} }));
 vi.mock("@/lib/client/api-fetch", () => ({ apiFetch: vi.fn(async () => ({ ok: false })) }));

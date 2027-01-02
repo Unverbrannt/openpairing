@@ -1,4 +1,6 @@
 import { loadPlayerCard } from "@/lib/player-card";
+import { publicProfileKey } from "@/lib/profile/profile-link";
+import { resolvePlayerProfile } from "@/lib/public/resolve-player-profile";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -58,6 +60,11 @@ export default async function PublicPlayerDetailPage({
   const payload = await loadPlayerDwzHistory(tournament.id, playerId, { publicView: true });
   if (!payload) notFound();
 
+  const ids = await db.player.findUnique({ where: { id: playerId }, select: { fideId: true, nationalId: true } });
+  const profileKey = ids && publicProfileKey(ids);
+  // Nobody is sent to a profile its owner closed.
+  const profile = profileKey ? await resolvePlayerProfile(profileKey) : null;
+
   const basePath = `/public/tournaments/${tournament.publicSlug ?? tournament.id}`;
   return (
     <div className="mx-auto w-full max-w-6xl" style={{ padding: "24px 32px" }}>
@@ -65,6 +72,7 @@ export default async function PublicPlayerDetailPage({
         payload={payload}
         card={await loadPlayerCard(tournament.id, playerId, { publicView: true })}
         backHref={basePath}
+        profileHref={profile && `/public/players/${encodeURIComponent(profileKey!)}`}
         headerAction={
           pushEnabled() ? (
             <FollowPlayerLink

@@ -1,3 +1,5 @@
+import { noteFideRatings } from "@/lib/rating-lists/note-fide";
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { carryToStages } from "@/lib/main-tournament/cascade";
 import { loadMainOf } from "@/lib/follow-up/links";
 import { fillFreedPlaces } from "@/lib/registration/waitlist";
@@ -350,6 +352,10 @@ export async function updateSettings({ id, body, authResult, tE, tApi }: PutActi
   if (completedNow) fireTournamentCompleted(id);
   // More places or a later deadline: the waiting list moves up.
   if (validated.registrationMaxPlayers !== undefined || validated.registrationDeadline !== undefined || validated.registrationOpen !== undefined) await fillFreedPlaces(id);
+  // Another criterion or another FIDE list: numbers and order follow it.
+  const listChanged = validated.fideRatingType !== undefined && validated.fideRatingType !== currentTournament?.fideRatingType;
+  if (listChanged && currentTournament && (await db.round.count({ where: { tournamentId: id, status: { not: "PENDING" } } })) === 0) await noteFideRatings(id, currentTournament.fideRatingType);
+  if (listChanged || (validated.sortingDisplay !== undefined && validated.sortingDisplay !== currentTournament?.sortingDisplay)) await keepStartingOrder(id);
   // "Play every game" switched over: an open bracket round may be complete now, or open again.
   if (currentTournament && validated.koPlayAllGames !== undefined && validated.koPlayAllGames !== currentTournament.koPlayAllGames) await refreshKoRounds(id);
 

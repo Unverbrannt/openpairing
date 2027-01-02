@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { pollSecondsOf } from "@/lib/broadcast/backoff";
+import { wakeBroadcastPoller } from "@/lib/broadcast/poller";
 import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
@@ -16,6 +18,7 @@ const SOURCE_SELECT = {
   suggestResults: true,
   lastPolledAt: true,
   lastError: true,
+  interruptedAt: true,
   roundId: true,
   createdAt: true,
   updatedAt: true,
@@ -57,17 +60,19 @@ export const PATCH = route<Params>(
         where: { id: sourceId },
         data: {
           ...(input.url !== undefined ? { url: input.url } : {}),
-          ...(input.pollSeconds !== undefined ? { pollSeconds: input.pollSeconds } : {}),
+          ...(input.pollSeconds !== undefined ? { pollSeconds: pollSecondsOf(input.pollSeconds) } : {}),
           ...(input.roundId !== undefined ? { roundId: input.roundId } : {}),
           ...(input.boardMapping !== undefined ? { boardMapping: input.boardMapping ?? undefined } : {}),
           ...(input.suggestResults !== undefined ? { suggestResults: input.suggestResults } : {}),
           // Resuming clears the sticky error state.
           ...(input.status !== undefined
-            ? { status: input.status, ...(input.status === "ACTIVE" ? { lastError: null } : {}) }
+            ? { status: input.status, ...(input.status === "ACTIVE" ? { lastError: null, interruptedAt: null, lastSeenAt: new Date() } : {}) }
             : {}),
         },
         select: SOURCE_SELECT,
       });
+      // Paused or going on: its boards read otherwise for every viewer.
+      if (input.status !== undefined && input.status !== source.status) await tx.tournament.update({ where: { id }, data: { broadcastRevision: { increment: 1 } } });
       await logAudit(
         {
           tournamentId: id,
@@ -92,6 +97,7 @@ export const PATCH = route<Params>(
       return row;
     });
 
+    if (updated.status === "ACTIVE") wakeBroadcastPoller();
     return NextResponse.json(updated);
   },
 );

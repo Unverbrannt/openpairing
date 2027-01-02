@@ -311,7 +311,9 @@ export function installWorld(world: World): void {
   on("team.findMany", (args: Args) => clone(query(world.teams, args)));
   on("team.count", (args: Args) => query(world.teams, args).length);
   on("forbiddenPair.findMany", () => clone(world.forbiddenPairs));
-  on("excludedRound.findMany", (args: Args) => clone(query(world.excludedRounds, args)));
+  on("excludedRound.findMany", (args: Args) =>
+    clone(query(world.excludedRounds.map((e) => ({ ...e, round: scalars(world.rounds.find((r) => r.id === e.roundId) ?? {}) })), args)),
+  );
 
   // Stage roster.
   on("stageSlot.findMany", (args: Args) => clone(query(world.stageSlots, args)));

@@ -3,6 +3,7 @@
  * pages, the reports, the kiosk and the group sheets. Before the first round
  * the pairings it will have (by rating, as the generator seeds). Reads `db`.
  */
+import type { BroadcastView } from "@/lib/broadcast/view";
 import { db } from "@/lib/db";
 import { seedPlayers, toKoSeedingPlayers } from "@/lib/knockout/seeding";
 import { loadMatchRounds } from "@/lib/knockout/load-public-bracket";
@@ -16,7 +17,8 @@ export interface GroupTreesData {
   provisional: boolean;
 }
 
-export async function loadGroupTrees(tournamentId: string): Promise<GroupTreesData> {
+/** `seen`: how late live games and their results are seen. */
+export async function loadGroupTrees(tournamentId: string, seen: BroadcastView): Promise<GroupTreesData> {
   const [tournament, players, rounds] = await Promise.all([
     db.tournament.findUniqueOrThrow({
       where: { id: tournamentId },
@@ -27,7 +29,7 @@ export async function loadGroupTrees(tournamentId: string): Promise<GroupTreesDa
       orderBy: [{ startingRank: "asc" }, { id: "asc" }],
       select: { id: true, name: true, group: true, active: true, startingRank: true, ratingNational: true, ratingInternational: true, ratingNationalAtStart: true, ratingInternationalAtStart: true },
     }),
-    loadMatchRounds({ tournamentId, stage: { pairingSystem: "WAM" }, status: { not: "PENDING" } }, false),
+    loadMatchRounds({ tournamentId, stage: { pairingSystem: "WAM" }, status: { not: "PENDING" } }, false, seen),
   ]);
   const provisional = rounds.length === 0;
   const field = provisional ? players.filter((p) => p.active) : players;

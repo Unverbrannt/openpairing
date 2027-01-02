@@ -3,7 +3,7 @@
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { SectionHelp } from "@/components/ui/section-help";
 import {
@@ -11,6 +11,8 @@ import {
   type TournamentFormValues,
   tournamentDefaults,
 } from "@/lib/validations/tournament";
+import { ByeRulesSection, type ByeRulesHandle } from "@/components/byes/bye-rules-form";
+import type { ByeRules } from "@/lib/byes/rules";
 import { TiebreakConfig } from "@/components/tournament/tiebreak-config";
 import { CategoryConfig } from "@/components/tournament/category-config";
 import type { CategoryKind } from "@/lib/category/predicate";
@@ -87,6 +89,8 @@ interface TournamentFormProps {
    *  current values but disable every field and hide every mutating
    *  affordance (defense in depth — the mutating APIs 403 anyway). */
   readOnly?: boolean;
+  /** The rules for byes of an individual Swiss; saved with the settings. */
+  byes?: { rules: ByeRules; cutoffHours: number } | null;
   /** The tab shown first (the edit page's `?tab=`; the reset workaround opens "other"). */
   initialTab?: string;
 }
@@ -109,7 +113,7 @@ function isTabKey(value: string | undefined): value is TabKey {
   return value !== undefined && (TAB_KEYS as readonly string[]).includes(value);
 }
 
-export function TournamentForm({ initialData, mode, tiebreakConfigs, categoryConfigs, isOwner = true, registrationToken, chess960Locked = false, onlineLocked = false, fideModeStatus = "NONE", fideModeRevokedAt = null, hasGeneratedRounds = false, encounterInSchedule = false, entrantCount = null, stages, knockoutStageSystem = null, hasBracketRounds = false, isTestCopy = false, initialTab, readOnly = false }: TournamentFormProps) {
+export function TournamentForm({ initialData, mode, tiebreakConfigs, categoryConfigs, isOwner = true, registrationToken, chess960Locked = false, onlineLocked = false, fideModeStatus = "NONE", fideModeRevokedAt = null, hasGeneratedRounds = false, encounterInSchedule = false, entrantCount = null, stages, knockoutStageSystem = null, hasBracketRounds = false, isTestCopy = false, byes = null, initialTab, readOnly = false }: TournamentFormProps) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>(isTabKey(initialTab) ? initialTab : "general");
   const { loading, breakGlassData, setBreakGlassData, block, dismissBlock, onSubmit } = useTournamentSubmit({
@@ -190,11 +194,18 @@ export function TournamentForm({ initialData, mode, tiebreakConfigs, categoryCon
     },
   ];
 
+  const byeRules = useRef<ByeRulesHandle>(null);
+  async function submit(data: TournamentFormValues) {
+    if (byeRules.current && !(await byeRules.current.save())) return setTab("other");
+    await onSubmit(data);
+  }
+
   return (
     <>
     {/* A refused submit shows the tab of the first error (the error itself
         is under its field); before, the form stayed on the tab on show. */}
-    <form onSubmit={handleSubmit(onSubmit, (fieldErrors) => setTab(tabOfFirstError(fieldErrors)))}>
+    {/* eslint-disable-next-line react-hooks/refs -- the handler reads the ref on submit, not while rendering */}
+    <form onSubmit={handleSubmit(submit, (fieldErrors) => setTab(tabOfFirstError(fieldErrors)))}>
       <SectionHelp text={th("settings.section")} />
       {/* Sub-tabs styled as Board Grid tabs */}
       <div
@@ -266,6 +277,13 @@ export function TournamentForm({ initialData, mode, tiebreakConfigs, categoryCon
           encounterInSchedule={encounterInSchedule}
           stages={stages}
         />
+      )}
+
+      {/* Kept mounted: its changes are saved with the form from every tab. */}
+      {byes && initialData?.id && (
+        <div className="bg-form-card" style={tab === "other" ? undefined : { display: "none" }}>
+          <ByeRulesSection ref={byeRules} tournamentId={initialData.id} rules={byes.rules} cutoffHours={byes.cutoffHours} allocatedPoints={values.pointsForBye ?? 1} />
+        </div>
       )}
 
       {tab === "tiebreaks" && (

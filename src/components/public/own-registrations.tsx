@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/league/confirm-dialog";
+import { PlayerByes } from "@/components/byes/player-byes";
 import { apiFetch } from "@/lib/client/api-fetch";
 import type { OwnRegistration } from "@/lib/registration/manage";
 import type { RegistrationField } from "@/lib/registration/requirements";
@@ -23,6 +24,7 @@ export function OwnRegistrations({
   required,
   schoolTournament,
   token,
+  byes = false,
   onChanged,
 }: {
   slugOrId: string;
@@ -34,6 +36,8 @@ export function OwnRegistrations({
   required: readonly RegistrationField[];
   schoolTournament: boolean;
   token?: string;
+  /** The tournament has byes on request. */
+  byes?: boolean;
   onChanged: () => void;
 }) {
   const t = useTranslations("registration");
@@ -96,6 +100,11 @@ export function OwnRegistrations({
                   {tf(x.cancels ? "receipt.cancellation" : "receipt.title")} {x.number}
                 </a>
               ))}
+              {byes && current && (
+                <div style={{ flexBasis: "100%" }}>
+                  <PlayerByes slugOrId={slugOrId} target={{ registrationId: r.id, token }} compact />
+                </div>
+              )}
               {r.status === "REJECTED" && r.rejectionNote && <span style={{ flexBasis: "100%", fontSize: "0.75rem", color: "var(--bg-err)" }}>{r.rejectionNote}</span>}
             </li>
           );

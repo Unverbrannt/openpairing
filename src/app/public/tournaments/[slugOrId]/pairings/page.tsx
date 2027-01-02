@@ -1,9 +1,19 @@
+import { byeLabel } from "@/lib/byes/label";
+import { RatingMark } from "@/components/rating/rating-mark";
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
+import { gamesAsOf } from "@/lib/broadcast/states";
+import type { BroadcastView } from "@/lib/broadcast/view";
+import { DelayNotice } from "@/components/public/delay-notice";
+import { visitorView } from "@/lib/broadcast/viewer";
+import { withheldResults, withoutWithheld, withoutWithheldBoards } from "@/lib/broadcast/withheld";
 import { RoundPhaseNote } from "@/components/round-phases/phase-ranges";
 import { MyRound } from "@/components/player-reports/my-round";
 import { PlayerName } from "@/components/pairing/player-card";
 import { ExpectedStageField } from "@/components/follow-up/stage-outlook";
 import { compareWamGroupNames } from "@/lib/wam/group-order";
 import type { Metadata } from "next";
+import { PHASE_SELECT, shownPhases } from "@/lib/broadcast/phase";
+import { shownBroadcastGame, shownGameByLink } from "@/lib/broadcast/linked";
 import { WamGroupBar } from "@/components/wam/group-bar";
 import { groupWamPlayers } from "@/lib/wam/group-order";
 import { hrefWithGroup } from "@/lib/wam/group-href";
@@ -24,7 +34,6 @@ import { PublicTournamentChrome } from "@/components/public/public-tournament-ch
 import { RoundChips } from "@/components/board-grid/round-chips";
 import { buildPageTitle } from "@/lib/metadata/page-title";
 import { getPublicTournamentMeta, tournamentContexts } from "@/lib/metadata/tournament-meta";
-import { fideFlavor, type FideFlavor } from "@/lib/public/fide-flavor";
 import { scoresGoingIntoRound, formatPoints } from "@/lib/public/pairing-points";
 import { resolveChess960Sp } from "@/lib/chess960";
 import { Chess960PositionBlock, Chess960SpChip } from "@/components/chess960/position-block";
@@ -289,6 +298,8 @@ export default async function PublicPairingsPage({
           )}
         </div>
 
+        {chrome.hasBroadcastGames && <DelayNotice view={await visitorView(tournament.id)} />}
+
         {stageTabs.length > 0 && (
           <StageTabs
             items={stageTabs}
@@ -380,7 +391,6 @@ export default async function PublicPairingsPage({
             roundId={selectedRoundRecord.id}
             tournamentId={tournament.id}
             round={selectedRound}
-            flavor={fideFlavor(tournament)}
             showChess960Sp={tournament.chess960 && tournament.chess960Mode === "GAME"}
             gamesPath={`${basePath}/games?round=${selectedRound}`}
             encounter={encounterConfigOfRound(tournament, { ...selectedRoundRecord, stagePairingSystem: selectedStage?.pairingSystem })}
@@ -393,7 +403,7 @@ export default async function PublicPairingsPage({
 
 /** The paired rounds of a bracket of players, in play order, each with its tiebreaks and its name. */
 async function loadKoRounds(tournamentId: string, stageId?: string) {
-  const [{ bracket }, tk] = await Promise.all([loadPublicBracket(tournamentId, stageId), getTranslations("knockout")]);
+  const [{ bracket }, tk] = await Promise.all([visitorView(tournamentId).then((seen) => loadPublicBracket(tournamentId, stageId, seen)), getTranslations("knockout")]);
   const rounds = bracket.sections
     .flatMap((section) =>
       section.columns
@@ -461,10 +471,13 @@ async function KoRoundBlocks({ tournamentId, matches, groups, showChess960Sp, ga
   const ids = cells.map((c) => c.pairingId);
   const [bidding, games, positions] = await Promise.all([
     cells.some((c) => c.stage === "ARMAGEDDON") ? loadBiddingGames(tournamentId) : {},
-    db.broadcastGame.findMany({ where: { pairingId: { in: ids } }, select: { id: true, status: true, pairingId: true } }),
+    Promise.all([
+      db.broadcastGame.findMany({ where: { pairingId: { in: ids } }, orderBy: { gameNo: "asc" }, select: { id: true, ...PHASE_SELECT, pairingId: true, stateAt: true } }),
+      visitorView(tournamentId),
+    ]).then(async ([rows, seen]) => shownPhases(await gamesAsOf(rows, seen.cutoff))),
     showChess960Sp ? db.pairing.findMany({ where: { id: { in: ids } }, select: { id: true, chess960Sp: true } }) : [],
   ]);
-  const gameOf = new Map(games.map((g) => [g.pairingId, g]));
+  const gameOf = new Map(ids.map((id) => [id, shownBroadcastGame(games.filter((g) => g.pairingId === id))]));
   const spOf = new Map(positions.map((p) => [p.id, p.chess960Sp]));
   const notes = Object.fromEntries(
     cells.flatMap((c) => {
@@ -501,7 +514,6 @@ async function IndividualPairingsTable({
   roundId,
   tournamentId,
   round,
-  flavor,
   showChess960Sp = false,
   gamesPath,
   encounter,
@@ -509,13 +521,12 @@ async function IndividualPairingsTable({
   roundId: string;
   tournamentId: string;
   round: number;
-  flavor: FideFlavor;
   showChess960Sp?: boolean;
   gamesPath: string;
   /** Several games per pairing: shown as match blocks. */
   encounter: EncounterConfig | null;
 }) {
-  const pairings = await db.pairing.findMany({
+  const stored = await db.pairing.findMany({
     where: { roundId },
     orderBy: [{ boardNumber: "asc" }, { koMatchNumber: "asc" }],
     include: {
@@ -524,11 +535,16 @@ async function IndividualPairingsTable({
     },
   });
   const tpa = await getTranslations("pairing");
+  const tBye = await getTranslations("byes");
   const tc = await getTranslations("common");
   const tT = await getTranslations("tournament");
   const tb = await getTranslations("broadcast");
-  const ratingHeader = tT("ratingHeaderFide", { fideType: flavor });
-  const gameByPairing = await broadcastGamesByLink(roundId, "pairing");
+  const used = await loadUsedRatings(tournamentId);
+  const ratingHeader = tT("ratingHeaderFide", { fideType: used.head ?? "NONE" });
+  const seen = await visitorView(tournamentId);
+  const withheld = await withheldResults(seen, { tournamentId, roundIds: [roundId] });
+  const pairings = stored.map((p) => withoutWithheld(p, withheld));
+  const gameByPairing = await broadcastGamesByLink(roundId, "pairing", seen);
   // Score each player carries into this round (= standings after round N-1).
   const scores = await scoresGoingIntoRound(tournamentId, round);
 
@@ -543,7 +559,8 @@ async function IndividualPairingsTable({
             players.map((p) => [
               p.id,
               <span key={p.id} className="ko-block-rating">
-                {p.ratingInternational || p.ratingNational || "—"}
+                {used.rating(p.id) || "—"}
+                <RatingMark from={used.mark(p.id)} />
                 {scores.has(p.id) && <strong>· {formatPoints(scores.get(p.id)!)}</strong>}
               </span>,
             ]),
@@ -613,9 +630,8 @@ async function IndividualPairingsTable({
               </td>
               <td className="cell-white" data-label={tc("white")} style={{ fontWeight: 500 }}><PlayerName id={p.whitePlayer.id} name={p.whitePlayer.name} /></td>
               <td className="num right cell-wrat" style={{ color: "var(--bg-muted)" }}>
-                {p.whitePlayer.ratingInternational ||
-                  p.whitePlayer.ratingNational ||
-                  "—"}
+                {used.rating(p.whitePlayer.id) || "—"}
+                <RatingMark from={used.mark(p.whitePlayer.id)} />
                 {scores.has(p.whitePlayer.id) && (
                   <span className="cell-points" style={{ marginLeft: 6, fontWeight: 600, color: "var(--bg-ink)" }}>
                     · {formatPoints(scores.get(p.whitePlayer.id)!)}
@@ -623,7 +639,7 @@ async function IndividualPairingsTable({
                 )}
               </td>
               <td className="num center cell-result" style={{ fontWeight: 600 }}>
-                {p.blackPlayerId ? formatPairingResult(p) : tpa("bye").toUpperCase()}
+                {p.blackPlayerId ? formatPairingResult(p) : byeLabel(p, { requested: (points) => tBye("label", { points }), allocated: tpa("bye").toUpperCase() })}
                 {gameByPairing.has(p.id) && (
                   <span style={{ marginLeft: 8 }}>
                     <LiveGameBadge
@@ -636,9 +652,8 @@ async function IndividualPairingsTable({
                 )}
               </td>
               <td className="num right cell-brat" style={{ color: "var(--bg-muted)" }}>
-                {p.blackPlayer?.ratingInternational ||
-                  p.blackPlayer?.ratingNational ||
-                  "—"}
+                {(p.blackPlayer && used.rating(p.blackPlayer.id)) || "—"}
+                <RatingMark from={p.blackPlayer && used.mark(p.blackPlayer.id)} />
                 {p.blackPlayer && scores.has(p.blackPlayer.id) && (
                   <span className="cell-points" style={{ marginLeft: 6, fontWeight: 600, color: "var(--bg-ink)" }}>
                     · {formatPoints(scores.get(p.blackPlayer.id)!)}
@@ -658,6 +673,7 @@ async function WamPairingsTable({
   where,
   groupOf,
   roundId,
+  tournamentId,
   showChess960Sp = false,
   gamesPath,
 }: {
@@ -670,7 +686,7 @@ async function WamPairingsTable({
   showChess960Sp?: boolean;
   gamesPath: string;
 }) {
-  const pairings = await db.pairing.findMany({
+  const stored = await db.pairing.findMany({
     where: { roundId, ...where },
     orderBy: [{ boardNumber: "asc" }, { koMatchNumber: "asc" }],
     include: {
@@ -679,9 +695,13 @@ async function WamPairingsTable({
     },
   });
   const tpa = await getTranslations("pairing");
+  const tBye = await getTranslations("byes");
   const tc = await getTranslations("common");
   const tb = await getTranslations("broadcast");
-  const gameByPairing = await broadcastGamesByLink(roundId, "pairing");
+  const seen = await visitorView(tournamentId);
+  const withheld = await withheldResults(seen, { tournamentId, roundIds: [roundId] });
+  const pairings = stored.map((p) => withoutWithheld(p, withheld));
+  const gameByPairing = await broadcastGamesByLink(roundId, "pairing", seen);
 
   // Group pairings by white player's group
   const grouped = new Map<string, typeof pairings>();
@@ -726,7 +746,7 @@ async function WamPairingsTable({
                     </td>
                     <td className="cell-white" data-label={tc("white")} style={{ fontWeight: 500 }}><PlayerName id={p.whitePlayer.id} name={p.whitePlayer.name} /></td>
                     <td className="num center cell-result" style={{ fontWeight: 600 }}>
-                      {p.blackPlayerId ? formatPairingResult(p) : tpa("bye").toUpperCase()}
+                      {p.blackPlayerId ? formatPairingResult(p) : byeLabel(p, { requested: (points) => tBye("label", { points }), allocated: tpa("bye").toUpperCase() })}
                       {gameByPairing.has(p.id) && (
                         <span style={{ marginLeft: 8 }}>
                           <LiveGameBadge
@@ -771,13 +791,14 @@ async function TeamPairingsTable({
   const tc = await getTranslations("common");
   const tb = await getTranslations("broadcast");
   const format = await getFormat();
-  const gameByBoard = await broadcastGamesByLink(roundId, "boardPairing");
+  const seen = await visitorView(tournamentId);
+  const gameByBoard = await broadcastGamesByLink(roundId, "boardPairing", seen);
   // Team leagues, Phase 3: each match's date, venue and postponed marker — a
   // division of a league season only (review finding 12: nothing changes for
   // any other team tournament).
   const facts = leagueDivision ? await loadMatchFacts(tournamentId, { roundIds: [roundId] }) : null;
 
-  const rawPairings = await db.teamPairing.findMany({
+  const stored = await db.teamPairing.findMany({
     where: { roundId },
     orderBy: TEAM_MATCH_ORDER,
     include: {
@@ -792,6 +813,8 @@ async function TeamPairingsTable({
       },
     },
   });
+  const withheld = await withheldResults(seen, { tournamentId, roundIds: [roundId] });
+  const rawPairings = stored.map((m) => withoutWithheldBoards(m, withheld));
   // League WTO port, phase 5 (SVW WTO § 8 (2)): a struck team's match is
   // shown struck (read only with a withdrawn team in the round).
   const struck = await loadStruckTeamsOf(db, tournamentId, rawPairings);
@@ -918,19 +941,20 @@ async function TeamPairingsTable({
   );
 }
 
-/** Matched broadcast games of a round, keyed by pairing/boardPairing id. */
+/** The broadcast game shown for each pairing / board of a round. */
 async function broadcastGamesByLink(
   roundId: string,
   kind: "pairing" | "boardPairing",
+  seen: BroadcastView,
 ): Promise<Map<string, { id: string; status: string }>> {
-  const games = await db.broadcastGame.findMany({
+  const rows = await db.broadcastGame.findMany({
     where: {
       roundId,
       ...(kind === "pairing" ? { pairingId: { not: null } } : { boardPairingId: { not: null } }),
     },
-    select: { id: true, status: true, pairingId: true, boardPairingId: true },
+    orderBy: { gameNo: "asc" },
+    select: { id: true, ...PHASE_SELECT, pairingId: true, boardPairingId: true, stateAt: true },
   });
-  return new Map(
-    games.map((g) => [kind === "pairing" ? g.pairingId! : g.boardPairingId!, { id: g.id, status: g.status }]),
-  );
+  const games = shownPhases(await gamesAsOf(rows, seen.cutoff));
+  return shownGameByLink(games, (g) => (kind === "pairing" ? g.pairingId : g.boardPairingId));
 }

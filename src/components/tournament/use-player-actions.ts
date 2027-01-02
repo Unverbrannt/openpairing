@@ -50,6 +50,7 @@ export function usePlayerActions({
   hasRounds,
   fideRatingType,
   readOnly,
+  orderByHand = false,
 }: {
   tournamentId: string;
   initialPlayers: Player[];
@@ -60,9 +61,18 @@ export function usePlayerActions({
   hasRounds: boolean;
   fideRatingType: string | undefined;
   readOnly: boolean;
+  /** The order was set by hand: sorting it again is asked first. */
+  orderByHand?: boolean;
 }) {
   const t = useTranslations("player");
   const [players, setPlayers] = useState<Player[]>(initialPlayers);
+  // What the page read again: an entry or a new number from elsewhere.
+  const [readPlayers, setReadPlayers] = useState(initialPlayers);
+  if (readPlayers !== initialPlayers) {
+    setReadPlayers(initialPlayers);
+    setPlayers(initialPlayers);
+  }
+  const [replaceOrderOpen, setReplaceOrderOpen] = useState(false);
   const [subgroups, setSubgroups] = useState<SubgroupRow[]>(initialSubgroups);
   const [subgroupDialogOpen, setSubgroupDialogOpen] = useState(false);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -286,7 +296,9 @@ export function usePlayerActions({
   // through the shared resort actions: success toast, error toast, FIDE
   // break-glass — never silent. Hoisted function, resortActions is defined
   // below and only read when this runs.
-  async function handleResortPreRounds() {
+  async function handleResortPreRounds(confirmed = false) {
+    if (orderByHand && !confirmed) return setReplaceOrderOpen(true);
+    setReplaceOrderOpen(false);
     await runResort(() => resortActions.post({}));
   }
 
@@ -299,7 +311,10 @@ export function usePlayerActions({
     // eslint-disable-next-line client-api/no-raw-fetch -- default of the injected fetch seam of createResortActions
     fetch: (...a) => fetch(...a),
     onPlayers: (updated) => setPlayers(updated as Player[]),
-    onSuccess: () => toast.success(t("resortSuccess")),
+    onSuccess: () => {
+      toast.success(t("resortSuccess"));
+      router.refresh();
+    },
     onError: (message) => toast.error(message || t("resortFailed")),
     onFideLocked: (body) => setFideLockedResort(body),
     onBlocked: (block) => presentBlock(block),
@@ -483,6 +498,8 @@ export function usePlayerActions({
     handleBulkDelete,
     handleResetSnapshot,
     handleResortPreRounds,
+    replaceOrderOpen,
+    setReplaceOrderOpen,
     resortActions,
     runResort,
     handleRandomizeConfirmed,

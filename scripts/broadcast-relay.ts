@@ -3,8 +3,7 @@
  *
  * Run this on a machine on the venue LAN (e.g. the arbiter laptop) when
  * OpenPairing2 is cloud-hosted and cannot reach the LiveChess server directly.
- * It connects to LiveChess locally, normalizes each board feed to PGN, and
- * POSTs it to the tournament's broadcast ingest endpoint, authenticated by the
+ * It reads LiveChess locally every few seconds and POSTs the changed games to the tournament's broadcast ingest endpoint, authenticated by the
  * source's ingest token. The cloud endpoint feeds the same ingest pipeline as
  * the PGN poller.
  *
@@ -16,15 +15,13 @@
  *
  * Env equivalents: RELAY_LIVECHESS, RELAY_INGEST_URL, RELAY_INGEST_TOKEN.
  *
- * The relay reuses the in-app protocol normalizer + WS supervisor, so its
- * parsing/reconnect behaviour matches the direct-WS path exactly.
+ * The relay uses the app's own LiveChess reader. Without it: open the Broadcast
+ * tab on the computer LiveChess runs on and enter http://localhost:1982.
  */
-import {
-  LiveChessConnection,
-  normalizeLiveChessUrl,
-  type SocketLike,
-} from "../src/lib/broadcast/livechess/client.js";
-import { liveChessFeedToPgn } from "../src/lib/broadcast/livechess/protocol.js";
+import { parseLiveChessAddress } from "../src/lib/broadcast/livechess/address.js";
+import { LiveChessReader, platformLiveChess } from "../src/lib/broadcast/livechess/reader.js";
+
+const LOOK_MS = 5_000;
 
 interface RelayConfig {
   livechess: string;
@@ -51,25 +48,8 @@ function parseConfig(argv: string[]): RelayConfig {
   return { livechess, ingestUrl, token };
 }
 
-/** Node 22 global WebSocket → the injectable SocketLike. */
-function globalSocketFactory(url: string): SocketLike {
-  const ws = new WebSocket(url);
-  const sock: SocketLike = {
-    send: (d) => ws.send(d),
-    close: () => ws.close(),
-    onopen: null,
-    onmessage: null,
-    onerror: null,
-    onclose: null,
-  };
-  ws.onopen = () => sock.onopen?.();
-  ws.onmessage = (ev: MessageEvent) => sock.onmessage?.({ data: ev.data });
-  ws.onerror = (ev: Event) => sock.onerror?.(ev);
-  ws.onclose = (ev: CloseEvent) => sock.onclose?.({ code: ev.code, reason: ev.reason });
-  return sock;
-}
-
-async function postPgn(config: RelayConfig, pgn: string): Promise<void> {
+/** False: not taken, sent again at the next look. */
+async function postPgn(config: RelayConfig, pgn: string): Promise<boolean> {
   try {
     const res = await fetch(config.ingestUrl, {
       method: "POST",
@@ -83,33 +63,45 @@ async function postPgn(config: RelayConfig, pgn: string): Promise<void> {
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       console.error(`[relay] ingest POST failed: HTTP ${res.status} ${body.slice(0, 200)}`);
-      return;
+      return false;
     }
     const summary = await res.json().catch(() => null);
     console.log(`[relay] ingested:`, summary ?? "(ok)");
+    return true;
   } catch (err) {
     console.error("[relay] ingest POST error:", err instanceof Error ? err.message : err);
+    return false;
   }
 }
 
 function main(): void {
   const config = parseConfig(process.argv.slice(2));
-  const url = normalizeLiveChessUrl(config.livechess);
-  console.log(`[relay] connecting to LiveChess at ${url}`);
+  const address = parseLiveChessAddress(config.livechess);
+  if (!address) {
+    console.error(`[relay] not a LiveChess address: ${config.livechess}`);
+    process.exit(1);
+  }
+  console.log(`[relay] reading LiveChess at ${address.service ?? address.base}`);
   console.log(`[relay] forwarding to ${config.ingestUrl}`);
 
-  const connection = new LiveChessConnection({
-    url,
-    socketFactory: globalSocketFactory,
-    onFeed: (param) => postPgn(config, liveChessFeedToPgn(param)),
-    onStatus: (status, error) =>
-      console.log(`[relay] ${status}${error ? `: ${error}` : ""}`),
-  });
-  connection.start();
+  const reader = new LiveChessReader(address, platformLiveChess);
+  const sent = new Map<string, string>();
+  const look = async () => {
+    try {
+      const changed = (await reader.read()).games.filter((g) => sent.get(g.name) !== g.pgn);
+      if (changed.length > 0 && (await postPgn(config, changed.map((g) => g.pgn.trim()).join("\n\n")))) {
+        for (const g of changed) sent.set(g.name, g.pgn);
+      }
+    } catch (err) {
+      console.error("[relay] LiveChess:", err instanceof Error ? err.message : err);
+    }
+    setTimeout(() => void look(), LOOK_MS);
+  };
+  void look();
 
   const shutdown = () => {
     console.log("[relay] shutting down");
-    connection.stop();
+    reader.close();
     process.exit(0);
   };
   process.on("SIGINT", shutdown);

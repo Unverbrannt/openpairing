@@ -17,6 +17,7 @@ function makeGame(partial: Partial<ParsedGame>): ParsedGame {
     startFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     currentFen: "rnbqkbnr/pppppppp/8/4P3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
     chess960Sp: 518,
+    boardState: null,
     whiteClockSec: null,
     blackClockSec: null,
     pgn: "1. e4 *",
@@ -198,5 +199,79 @@ describe("namesMatch", () => {
     ["", "Magnus Carlsen"],
   ])("%s ↔ %s do not match", (a, b) => {
     expect(namesMatch(a, b)).toBe(false);
+  });
+});
+
+describe("FIDE IDs", () => {
+  const pairings: CandidatePairing[] = [
+    candidate({ id: "p1", boardNumber: 1, whiteName: "Meier, Hans", blackName: "Schulz, Eva", whiteFideId: "101", blackFideId: "201" }),
+    candidate({ id: "p2", boardNumber: 2, whiteName: "Meier, Hans", blackName: "Wolf, Tim", whiteFideId: "102", blackFideId: "202" }),
+  ];
+  const ids = (white: string, black: string) => ({ WhiteFideId: white, BlackFideId: black });
+
+  it("come before the board and the names", () => {
+    const [r] = matchGames([makeGame({ venueBoard: 1, whiteName: "X", blackName: "Y", tags: ids("102", "0202") })], pairings);
+    expect([r.pairingId, r.via]).toEqual(["p2", "fide"]);
+  });
+
+  it("tell two players of one name apart at the board", () => {
+    const [r] = matchGames([makeGame({ venueBoard: 1, whiteName: "Meier, Hans", tags: { WhiteFideId: "102" } })], pairings);
+    expect(r.pairingId).toBeNull();
+  });
+
+  it("with the colours reversed are left to the arbiter", () => {
+    const [r] = matchGames([makeGame({ venueBoard: 1, tags: ids("201", "101") })], pairings);
+    expect(r.reason).toBe("colors-reversed");
+  });
+});
+
+describe("names and Elo", () => {
+  const two: CandidatePairing[] = [
+    candidate({ id: "p1", boardNumber: 1, whiteName: "Müller, Jörg", blackName: "Groß, Ute", whiteElos: [1850], blackElos: [1700] }),
+    candidate({ id: "p2", boardNumber: 2, whiteName: "Costa, Maria", blackName: "Dimitrov, Ivan", whiteElos: [2105, 2090], blackElos: [1980] }),
+  ];
+  const elo = (white: number, black: number) => ({ tags: { WhiteElo: String(white), BlackElo: String(black) } });
+
+  it("follows the names where the venue numbers its boards otherwise", () => {
+    const results = matchGames(
+      [makeGame({ venueBoard: 1, whiteName: "Costa, Maria", blackName: "Dimitrov, Ivan" }), makeGame({ venueBoard: 2, whiteName: "Jörg Müller", blackName: "Ute Groß" })],
+      two,
+    );
+    expect(results.map((r) => [r.pairingId, r.via])).toEqual([["p2", "names"], ["p1", "names"]]);
+  });
+
+  it("reads umlauts written in any way", () => {
+    expect(matchGames([makeGame({ whiteName: "Mueller, Joerg", blackName: "Gross, Ute" })], two)[0].pairingId).toBe("p1");
+    expect(matchGames([makeGame({ whiteName: "Muller, Jorg", blackName: "Gross, Ute" })], two)[0].pairingId).toBe("p1");
+  });
+
+  it("takes a misspelled name only together with the same Elo", () => {
+    const names = { whiteName: "Kosta, Marie", blackName: "Dimitroff, I." };
+    expect(matchGames([makeGame({ ...names, ...elo(2090, 1980) })], two)[0].pairingId).toBe("p2");
+    expect(matchGames([makeGame({ ...names, ...elo(2001, 1980) })], two)[0].status).toBe("UNMATCHED");
+    expect(matchGames([makeGame(names)], two)[0].status).toBe("UNMATCHED");
+  });
+
+  it("never matches by the Elo alone", () => {
+    expect(matchGames([makeGame({ whiteName: "Zorn, Emil", blackName: "Xaver, Otto", ...elo(2105, 1980) })], two)[0].status).toBe("UNMATCHED");
+  });
+
+  it("tells pairings of the same names apart by the Elo, and leaves them open without it", () => {
+    const same = [
+      candidate({ id: "a", boardNumber: 1, whiteName: "Schmidt, Peter", blackName: "Braun, Max", whiteElos: [1500], blackElos: [1400] }),
+      candidate({ id: "b", boardNumber: 2, whiteName: "Schmidt, Peter", blackName: "Braun, Max", whiteElos: [1900], blackElos: [1800] }),
+    ];
+    const names = { whiteName: "Schmidt, Peter", blackName: "Braun, Max" };
+    expect(matchGames([makeGame({ ...names, ...elo(1900, 1800) })], same)[0].pairingId).toBe("b");
+    expect(matchGames([makeGame(names)], same)[0].status).toBe("UNMATCHED");
+  });
+
+  it("leaves a game open when one of the two at the board is somebody else", () => {
+    expect(matchGames([makeGame({ venueBoard: 2, whiteName: "Costa, Maria", blackName: "Peters, Florian" })], two)[0]).toMatchObject({ status: "UNMATCHED", reason: "board-name-conflict" });
+    expect(matchGames([makeGame({ venueBoard: 2, whiteName: "Costa, Maria", blackName: "Dimitroff, Iwan" })], two)[0]).toMatchObject({ pairingId: "p2", via: "board" });
+  });
+
+  it("goes by the board where the venue knows no names", () => {
+    expect(matchGames([makeGame({ venueBoard: 2, whiteName: "?", blackName: "-" })], two)[0]).toMatchObject({ pairingId: "p2", via: "board" });
   });
 });

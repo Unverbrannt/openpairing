@@ -3,6 +3,7 @@
  * The rules live in src/lib/results/force-complete.ts, the transaction body in
  * src/lib/results/force-complete-tx.ts.
  */
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { KO_GAMES_SELECT } from "@/lib/knockout/round-games";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
@@ -180,6 +181,7 @@ export async function forceCompleteRound(
   // The final round completed by force can finish the tournament (no-op for
   // knockout, which manages its own status).
   await syncTournamentStatus(id);
+  await broadcastFollowsResults(id, roundNumber);
   if (completed) fireNextRoundPaired(id, roundNumber);
 
   const updatedRound = await getRound(id, roundNumber);

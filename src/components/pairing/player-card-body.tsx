@@ -1,5 +1,6 @@
 "use client";
 
+import { useByeLabel } from "@/components/byes/use-bye-label";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useGameFormat } from "@/components/match-format/game-format";
@@ -18,6 +19,7 @@ export function PlayerCardBody({ card }: { card: Pick<PlayerCard, "points" | "su
   const tk = useTranslations("knockout");
   const tc = useTranslations("common");
   const tp = useTranslations("pairing");
+  const byeOf = useByeLabel(tp("byeParens"));
   const format = useFormat();
   const tm = useTranslations("matchFormat");
   const formatLabel = useGameFormat();
@@ -90,7 +92,7 @@ export function PlayerCardBody({ card }: { card: Pick<PlayerCard, "points" | "su
                   {several && <td>{formatLabel(g) || "–"}</td>}
                   <td className="num">{g.colour === null ? "–" : g.board}</td>
                   <td style={{ overflowWrap: "anywhere" }}>
-                    {g.opponent ?? (g.colour === null ? tp("byeParens") : "–")}
+                    {g.opponent ?? (g.colour === null ? byeOf(g) : "–")}
                     {g.opponentRating !== null && <span style={{ color: "var(--bg-muted)", whiteSpace: "nowrap" }}> ({g.opponentRating})</span>}
                   </td>
                   <td>{g.colour === null ? "–" : g.colour === "white" ? tc("white") : tc("black")}</td>

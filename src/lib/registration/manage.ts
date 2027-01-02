@@ -4,6 +4,7 @@
  * or the holder of the personal link in the confirmation mail. A registration
  * the arbiter has approved already changes its player too.
  */
+import type { PlayerDetails, RatingStates } from "@/lib/player-details/fields";
 import type { Prisma, Registration, Tournament } from "@/generated/prisma/client";
 import { logAudit, portalActor } from "@/lib/audit";
 import { db } from "@/lib/db";
@@ -46,6 +47,10 @@ export interface RegistrationVisitor {
   own: OwnRegistration[];
   /** The account's own details. */
   prefill: Partial<EntrantValues> | null;
+  /** The details in the account's profile, as saved; null = none yet or no account. */
+  profile?: PlayerDetails | null;
+  /** How old the lists are the ratings of `prefill` come from. */
+  ratingStates?: RatingStates;
 }
 
 type OwnRow = Pick<Registration, "id" | "status" | "rejectionNote" | "playerData"> & Partial<Pick<Registration, "promotedAt" | "feeAmount" | "feeTier">>;

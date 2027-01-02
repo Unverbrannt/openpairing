@@ -1,3 +1,4 @@
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { swapColorsSchema } from "@/lib/validations/pairing";
@@ -319,6 +320,7 @@ export const POST = route<Params>(
     // no-relock swap must not leave a stale status behind).
     await syncTournamentStatus(id);
     // The relock completed the round (it was not COMPLETED under the lock).
+    await broadcastFollowsResults(id, roundNumber);
     if (relocked) fireNextRoundPaired(id, roundNumber);
 
     // The round shape of the round GET / PATCH, without the team matches

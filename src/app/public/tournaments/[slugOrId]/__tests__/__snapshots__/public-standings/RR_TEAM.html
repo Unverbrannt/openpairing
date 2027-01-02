@@ -1,8 +1,7 @@
 <div data-stub="public-chrome">{&quot;activeTab&quot;:&quot;standings&quot;,&quot;basePath&quot;:&quot;/public/tournaments/char-open&quot;,&quot;currentRound&quot;:3,&quot;event&quot;:null,&quot;hasBroadcastGames&quot;:false,&quot;playerCount&quot;:7,&quot;roundsPlayed&quot;:2,&quot;tournament&quot;:&quot;t1&quot;}</div>
 <div class="mx-auto max-w-6xl" style="padding:24px 32px">
 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-<h2 class="bg-h2">standings.standings<!-- --> <span class="count">standings.standingsFooter{&quot;completed&quot;:2,&quot;round&quot;:2,&quot;total&quot;:5}</span>
-</h2>
+<h2 class="bg-h2">standings.standings</h2>
 </div>
 <div class="print:hidden" data-testid="round-selector" style="margin-bottom:16px">
 <div class="bg-rounds">
@@ -13,13 +12,14 @@
 <a href="/public/tournaments/char-open?round=5" class="r">5</a>
 </div>
 </div>
+<p data-testid="table-status" aria-live="polite" style="margin:0 0 12px;font-weight:600">standings.afterRound{&quot;round&quot;:2}</p>
 <div style="border:1px solid var(--bg-rule);overflow:auto" data-testid="standings-table">
 <table class="bg-table">
 <thead>
 <tr>
 <th class="rank">standings.rank</th>
 <th>team.team</th>
-<th class="right">tournament.avgRatingHeaderShortFide{&quot;fideType&quot;:&quot;FIDE_STANDARD&quot;}</th>
+<th class="right">tournament.avgRatingHeaderShortFide{&quot;fideType&quot;:&quot;NATIONAL&quot;}</th>
 <th class="right">standings.mp</th>
 <th class="right">standings.gp</th>
 <th class="right">
@@ -28,8 +28,8 @@
 </tr>
 </thead>
 <tbody>
-<tr class="lead">
-<td class="num">
+<tr data-live-row="T1" class="lead">
+<td class="num" style="white-space:nowrap">
 <span class="rank">1</span>
 </td>
 <td style="font-weight:600;white-space:nowrap">SK Nord<!-- -->
@@ -39,8 +39,8 @@
 <td class="num right">3.5</td>
 <td class="num right">12.50</td>
 </tr>
-<tr class="lead">
-<td class="num">
+<tr data-live-row="T4" class="lead">
+<td class="num" style="white-space:nowrap">
 <span class="rank">2</span>
 </td>
 <td style="font-weight:600;white-space:nowrap">SC West<!-- -->
@@ -50,8 +50,8 @@
 <td class="num right">2.5</td>
 <td class="num right">9.50</td>
 </tr>
-<tr class="lead">
-<td class="num">
+<tr data-live-row="T2" class="lead">
+<td class="num" style="white-space:nowrap">
 <span class="rank">3</span>
 </td>
 <td style="font-weight:600;white-space:nowrap">SV Ost<!-- -->
@@ -61,8 +61,8 @@
 <td class="num right">1.5</td>
 <td class="num right">3.50</td>
 </tr>
-<tr class="">
-<td class="num">
+<tr data-live-row="T3" class="">
+<td class="num" style="white-space:nowrap">
 <span class="rank">4</span>
 </td>
 <td style="font-weight:600;white-space:nowrap">TSV Sued<!-- -->

@@ -32,7 +32,10 @@ const tx = {
     calls.push(`$queryRaw ${strings.join("?").replace(/\s+/g, " ").trim()} ${JSON.stringify(values)}`);
     return lockRows;
   }),
+  // The state before is kept for the broadcast delay.
+  broadcastGameState: { createMany: vi.fn(async () => ({ count: 1 })), deleteMany: vi.fn(async () => ({ count: 0 })) },
   broadcastGame: {
+    findUniqueOrThrow: vi.fn(async () => ({ id: "bg1", stateAt: new Date(0), resultTag: null, status: "UNMATCHED" })),
     update: vi.fn(async () => {
       calls.push("broadcastGame.update");
       return { id: "bg1", status: "LIVE", pairingId: "pr1", boardPairingId: null };

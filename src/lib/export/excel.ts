@@ -1,4 +1,5 @@
 // src/lib/export/excel.ts
+import { byeLabel } from "@/lib/byes/label";
 import ExcelJS from "exceljs";
 import { spToFen } from "@/lib/chess960";
 import { formatPairingResult, formatResult, formatScore } from "@/lib/reports/format";
@@ -41,6 +42,12 @@ export interface TournamentInfo {
   dateFrom: Date | null;
   dateTo: Date | null;
   location: string | null;
+  /** What the rating columns hold ("FIDE Rapid"); absent when nobody is rated. */
+  ratingName?: string;
+  /** The tournament's FIDE list: the columns of FIDE numbers only. */
+  fideListName?: string;
+  /** Who has a number from another list; a line under the title. */
+  ratingNote?: string;
 }
 
 export interface PlayerRow {
@@ -75,6 +82,7 @@ export interface IndividualPairing {
   whitePlayer: { name: string; startingRank: number } | null;
   blackPlayer: { name: string; startingRank: number } | null;
   result: string;
+  byeRequested?: boolean | null;
   /** The single games of a Swiss encounter. */
   encounterResults?: unknown;
   // Chess960 GAME mode: this game's Scharnagl number
@@ -164,6 +172,7 @@ function addReportHeader(
   const reportCell = sheet.getCell(3, 1);
   reportCell.value = reportTitle;
   reportCell.font = { bold: true, size: 12 };
+  if (tournament.ratingNote) sheet.getCell(4, 1).value = tournament.ratingNote;
 }
 
 function styleHeaderRow(
@@ -221,7 +230,7 @@ export async function buildStartingRankWorkbook(
   const wb = workbook ?? new ExcelJS.Workbook();
   const sheet = wb.addWorksheet("Starting Rank");
   const extra = playerListOptionalCells(isSchoolTournament, optionalColumns);
-  const headers = ["Rank", "Name", "Title", "Rating", "FIDE ID", "Fed", "Club", ...extra.map((c) => c.header)];
+  const headers = ["Rank", "Name", "Title", tournament.ratingName ?? "Rating", "FIDE ID", "Fed", "Club", ...extra.map((c) => c.header)];
 
   addReportHeader(sheet, tournament, "Starting Rank List", headers.length);
 
@@ -266,7 +275,7 @@ export async function buildAlphabeticalWorkbook(
   const wb = workbook ?? new ExcelJS.Workbook();
   const sheet = wb.addWorksheet("Alphabetical");
   const extra = playerListOptionalCells(isSchoolTournament, optionalColumns);
-  const headers = ["SNo", "Name", "Title", "Rating", "FIDE ID", "Fed", "Club", ...extra.map((c) => c.header)];
+  const headers = ["SNo", "Name", "Title", tournament.ratingName ?? "Rating", "FIDE ID", "Fed", "Club", ...extra.map((c) => c.header)];
 
   addReportHeader(sheet, tournament, "Alphabetical List", headers.length);
 
@@ -384,7 +393,7 @@ export async function buildPairingsWorkbook(
         : "";
       row.getCell(3).value = p.blackPlayer
         ? `${p.blackPlayer.startingRank}. ${p.blackPlayer.name}`
-        : "bye";
+        : byeText(p);
       if (gameMode && p.blackPlayer && p.chess960Sp != null) {
         row.getCell(4).value = p.chess960Sp;
       }
@@ -395,6 +404,9 @@ export async function buildPairingsWorkbook(
   autoFitColumns(sheet, 5);
   return wb;
 }
+
+/** "requested bye (½)", or "bye" for the odd player. */
+const byeText = (p: IndividualPairing) => byeLabel(p, { requested: (points) => `requested bye (${points})`, allocated: "bye" });
 
 // --- Builder: Results ---
 
@@ -473,7 +485,7 @@ function writeIndividualResultsBlock(
     row.getCell(3).value = formatPairingResult(p);
     row.getCell(4).value = p.blackPlayer
       ? `${p.blackPlayer.startingRank}. ${p.blackPlayer.name}`
-      : p.result !== "NOT_PLAYED" ? "bye" : "";
+      : p.result !== "NOT_PLAYED" ? byeText(p) : "";
     addRowBorders(sheet, headerRow + 1 + i, RESULT_HEADERS.length);
   });
 
@@ -524,11 +536,11 @@ function teamStandingsHeaders(standings: TeamStandingsResult): string[] {
 }
 
 /** Column headers of the individual-standings table. */
-function individualStandingsHeaders(standings: StandingsResult): string[] {
+function individualStandingsHeaders(standings: StandingsResult, ratingName = "Rating"): string[] {
   return [
     "Rank",
     "Name",
-    "Rating",
+    ratingName,
     "Score",
     ...standings.tiebreakColumns.map((c) => c.abbreviation),
   ];
@@ -604,8 +616,9 @@ function writeIndividualStandingsBlock(
   sheet: ExcelJS.Worksheet,
   standings: StandingsResult,
   headerRow: number,
+  ratingName?: string,
 ): number {
-  const headers = individualStandingsHeaders(standings);
+  const headers = individualStandingsHeaders(standings, ratingName);
   const hRow = sheet.getRow(headerRow);
   headers.forEach((h, i) => { hRow.getCell(i + 1).value = h; });
   styleHeaderRow(sheet, headerRow, headers.length);
@@ -658,7 +671,7 @@ export async function buildStandingsWorkbook(
 
     addReportHeader(sheet, tournament, `Standings after Round ${roundNumber}`, headers.length);
     sheet.views = [{ state: "frozen", ySplit: 5 }];
-    writeIndividualStandingsBlock(sheet, standings, 5);
+    writeIndividualStandingsBlock(sheet, standings, 5, tournament.ratingName);
 
     autoFitColumns(sheet, 5);
   }
@@ -723,7 +736,7 @@ export async function buildCrosstableWorkbook(
   }
 
   // Individual crosstable
-  const fixedCols = ["Rk", "Name", "Rtg", "Pts"];
+  const fixedCols = ["Rk", "Name", tournament.ratingName ?? "Rtg", "Pts"];
   const playerCols = rows.map((_, i) => String(i + 1));
   const headers = [...fixedCols, ...playerCols];
 
@@ -1097,7 +1110,7 @@ export async function buildNormListWorkbook(
 ): Promise<ExcelJS.Workbook> {
   const wb = workbook ?? new ExcelJS.Workbook();
   const sheet = wb.addWorksheet("Norm List");
-  const headers = ["#", "Name", "Rating", "Score", "Perf", "GM", "IM", "WGM", "WIM"];
+  const headers = ["#", "Name", tournament.fideListName ?? "Rating", "Score", "Perf", "GM", "IM", "WGM", "WIM"];
 
   addReportHeader(sheet, tournament, "Norm Eligibility List", headers.length);
 
@@ -1848,7 +1861,7 @@ function writeStageScoreSheet(
   } else if (data.isTeam && data.teamStandings) {
     writeTeamStandingsBlock(sheet, data.teamStandings, 5);
   } else if (data.standings) {
-    writeIndividualStandingsBlock(sheet, data.standings, 5);
+    writeIndividualStandingsBlock(sheet, data.standings, 5, tournament.ratingName);
   }
 
   autoFitColumns(sheet, 5);
@@ -1881,7 +1894,7 @@ function writeStageGroupedSheet(
     if (data.isTeam && group.teamStandings) {
       row = writeTeamStandingsBlock(sheet, group.teamStandings, row);
     } else if (!data.isTeam && group.standings) {
-      row = writeIndividualStandingsBlock(sheet, group.standings, row);
+      row = writeIndividualStandingsBlock(sheet, group.standings, row, tournament.ratingName);
     }
     row++; // blank line between groups
   }

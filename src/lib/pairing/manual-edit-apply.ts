@@ -73,9 +73,9 @@ export async function applyPairingEdit(
         blackPlayerId: upd.blackPlayerId,
         boardNumber: upd.boardNumber,
         isManual: true,
-        ...(resetByeResult ? { result: "NOT_PLAYED" as const } : {}),
+        ...(resetByeResult ? { result: "NOT_PLAYED" as const, byeRequested: null } : {}),
         // A game whose black player was taken off becomes a bye (becomesByeResult).
-        ...(becomesByeResult(prevResult, upd.blackPlayerId) ? { result: additionResult(null, byeResult) } : {}),
+        ...(becomesByeResult(prevResult, upd.blackPlayerId) ? { result: additionResult(null, byeResult), byeRequested: null } : {}),
         ...(koSlots?.get(upd.pairingId) ?? {}),
       },
     });

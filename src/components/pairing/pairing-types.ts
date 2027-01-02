@@ -26,6 +26,8 @@ export interface PairingData {
   id: string;
   boardNumber: number;
   result: string;
+  /** A bye asked for; null / absent: the result says it. */
+  byeRequested?: boolean | null;
   /** The single games of an encounter (docs/plans/swiss-encounters.md); null / absent for one game. */
   encounterResults?: unknown;
   whitePlayer: PlayerInfo;
@@ -34,7 +36,7 @@ export interface PairingData {
   /** Placed by hand in the pairing editor (or a round made by hand). */
   isManual?: boolean;
   /** Matched broadcast game (live badge). */
-  broadcastGame?: { id: string; status: string } | null;
+  broadcastGame?: { id: string; status: string; autoEntered?: boolean } | null;
   /** The online game (online play): a started one locks the game in the editor. */
   onlineGame?: { status: string } | null;
 }
@@ -69,7 +71,7 @@ export interface BoardPairingData {
   whiteIsHome?: boolean | null;
   chess960Sp?: number | null;
   /** Matched broadcast game (live badge). */
-  broadcastGame?: { id: string; status: string } | null;
+  broadcastGame?: { id: string; status: string; autoEntered?: boolean } | null;
   /** The online game (online play): a started one locks the game in the editor. */
   onlineGame?: { status: string } | null;
   /** Team leagues, Phase 5: the director's official score of the board (null: the played result counts). */

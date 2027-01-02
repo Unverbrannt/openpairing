@@ -64,8 +64,8 @@ describe("applyPairingEdit", () => {
   });
 
   test.each([
-    ["BYE", "B", { result: "NOT_PLAYED" }],
-    ["HALF_POINT_BYE", "B", { result: "NOT_PLAYED" }],
+    ["BYE", "B", { result: "NOT_PLAYED", byeRequested: null }],
+    ["HALF_POINT_BYE", "B", { result: "NOT_PLAYED", byeRequested: null }],
     ["BYE", null, {}],
     ["NOT_PLAYED", "B", {}],
     ["DRAW", "B", {}],

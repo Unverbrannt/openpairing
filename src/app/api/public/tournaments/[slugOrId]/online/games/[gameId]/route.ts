@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { route } from "@/lib/api/route";
 import { toView } from "@/lib/online/store";
-import { isGameOver, onlineRefusal, visitorGame } from "../../_actions/shared";
+import { isPublicGame, onlineRefusal, visitorGame } from "../../_actions/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export const GET = route<Params>(
   { ns: "apiError" },
   async (_request, { slugOrId, gameId }) => {
     const { row, seat } = await visitorGame(slugOrId, gameId);
-    if (!seat && !isGameOver(row)) return onlineRefusal("NO_SEAT");
+    if (!seat && !(await isPublicGame(row))) return onlineRefusal("NO_SEAT");
     return NextResponse.json(
       { game: toView(row, new Date()), seat, chatEnabled: row.tournament.onlineChatEnabled },
       { headers: { "Cache-Control": "no-store" } },

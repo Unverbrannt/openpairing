@@ -520,12 +520,11 @@ tr.row-withdrawn > td { color: var(--bg-muted); font-style: italic; }
 .match-score-points { font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .match-score-status { margin: 0; color: var(--bg-muted); }
 .match-score .ko-match-table { max-width: 100%; }
-.match-projector { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 4vh; padding: 3vh 3vw; overflow: auto; background: #fff; color: #000; }
-.match-projector header { display: flex; align-items: baseline; justify-content: space-between; gap: 2vw; font-size: 4vh; font-weight: 700; }
+.match-projector { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 4vh; padding: 1.2vh 1.4vw 1.8vh; overflow: auto; }
 .match-projector .match-score { margin: auto 0; gap: 5vh; }
 .match-projector .match-score-name { font-size: clamp(1.5rem, 4.5vw, 6rem); }
 .match-projector .match-score-points { font-size: clamp(3rem, 13vw, 16rem); }
-.match-projector .match-score-status { font-size: 4vh; color: #000; }
+.match-projector .match-score-status { font-size: 4vh; color: inherit; }
 .match-projector .ko-match-table { font-size: clamp(1rem, 2.2vw, 3rem); }
 .match-projector .ko-match-table thead th { font-size: clamp(0.75rem, 1.3vw, 1.75rem); }
 .match-projector .ko-match-table th.name { max-width: none; }
@@ -873,3 +872,54 @@ button.ko-block-result:focus-visible { outline: 2px solid var(--bg-accent); outl
   html[data-contrast="high"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid #000000; outline-offset: 2px; box-shadow: 0 0 0 5px #ffffff; }
   html[data-contrast="high"] :is(.bg-top, .bg-hero) :is(a, button, select):focus-visible { outline-color: #ffffff; box-shadow: none; }
 }
+
+/* The projector (src/components/hall/projector-design.ts): short, quiet changes. */
+@keyframes projector-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes projector-fresh {
+  0%, 60% { background-color: var(--pj-fresh); box-shadow: 0 0 0 0.25em var(--pj-fresh); }
+  100% { background-color: transparent; box-shadow: 0 0 0 0.25em transparent; }
+}
+@keyframes projector-pop { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: none; } }
+@keyframes projector-dot { 50% { opacity: 0.35; } }
+.projector-page { animation: projector-in 0.45s ease-out; }
+.projector-fresh { animation: projector-fresh 8s ease-out; }
+/* The bracket on the projector: larger numbers, rounder boxes, no scrolling. */
+.projector-bracket .ko-tree { overflow: visible; padding: 0; }
+.projector-bracket .ko-tree-canvas { zoom: 1 !important; margin: 0; }
+.projector-bracket .ko-tree-canvas path { stroke: var(--pj-soft); stroke-width: 1.2; }
+.projector-bracket .ko-tree-box { border-radius: 5px; }
+.projector-bracket .ko-tree-side:first-of-type { border-start-start-radius: 4px; border-start-end-radius: 4px; }
+.projector-bracket .ko-tree-side:last-of-type { border-end-start-radius: 4px; border-end-end-radius: 4px; }
+.projector-bracket .ko-tree-board { font-family: inherit; font-weight: 750; color: var(--pj-accent); }
+.projector-bracket .ko-tree-score { font-family: inherit; font-size: 14px; font-weight: 750; }
+.projector-bracket .ko-tree-round { font-weight: 700; }
+.projector-bracket .ko-tree-box.fresh { animation: projector-fresh-box 8s ease-out; }
+@keyframes projector-fresh-box { 0%, 60% { box-shadow: 0 0 0 4px var(--pj-fresh); } 100% { box-shadow: 0 0 0 4px transparent; } }
+.projector-pop { animation: projector-pop 0.35s ease-out; }
+.projector-dot { animation: projector-dot 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .projector-page, .projector-pop, .projector-dot { animation: none; }
+}
+
+/* ── Statistics of players and tournaments (components/stats/) ── */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+.stats-card { background: var(--bg-surface); border: 1px solid var(--bg-rule); padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.stats-card.wide { grid-column: 1 / -1; }
+.stats-card h4 { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+.stats-card .stats-help, .stats-card .stats-based { margin: 0; font-size: 0.75rem; color: var(--bg-muted); line-height: 1.45; }
+.stats-card .stats-based { margin-top: auto; padding-top: 4px; }
+.stats-card dl { margin: 0; display: grid; gap: 4px; font-size: 0.875rem; }
+.stats-card dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+.stats-card dl > div.alone { justify-content: flex-start; }
+.stats-card dt { color: var(--bg-ink2); overflow-wrap: anywhere; }
+.stats-card dd { margin: 0; margin-inline-start: auto; max-width: 100%; font-weight: 600; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.stats-card .alone dd { margin-inline-start: 0; text-align: start; font-size: 1.0625rem; }
+.stats-card button { background: none; border: 0; padding: 0; font: inherit; color: var(--bg-accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: inherit; }
+.stats-card button:focus-visible { outline: 2px solid var(--bg-accent); outline-offset: 2px; }
+.stats-bar { display: inline-flex; gap: 2px; width: 84px; height: 8px; margin-inline-end: 8px; vertical-align: middle; }
+.stats-bar > span { min-width: 2px; }
+.stats-area > summary { cursor: pointer; padding: 10px 0; font-weight: 600; font-size: 1.0625rem; border-bottom: 1px solid var(--bg-rule); }
+.stats-area > summary .count { color: var(--bg-muted); font-weight: 400; font-size: 0.8125rem; }
+.stats-area > .stats-grid { padding: 14px 0; }
+.stats-dialog { margin: auto; width: min(860px, calc(100vw - 24px)); max-height: 85vh; overflow-y: auto; padding: 20px; border: 1px solid var(--bg-rule2); background: var(--bg-bg); color: var(--bg-ink); }
+.stats-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }

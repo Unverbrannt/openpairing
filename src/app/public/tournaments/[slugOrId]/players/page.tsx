@@ -1,3 +1,10 @@
+import { RatingMark } from "@/components/rating/rating-mark";
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
+import { FIDE_LIST_NAME, fideListOf } from "@/lib/rating-lists/used-rating";
+import { LiveRefresher } from "@/components/standings/live-refresher";
+import { LiveRows } from "@/components/standings/live-rows";
+import { visitorView } from "@/lib/broadcast/viewer";
+import { liveVersion } from "@/lib/standings/live-version";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,7 +15,6 @@ import { loadChromeData } from "@/lib/public/chrome-data";
 import { PublicTournamentChrome } from "@/components/public/public-tournament-chrome";
 import { buildPageTitle } from "@/lib/metadata/page-title";
 import { getPublicTournamentMeta, tournamentContexts } from "@/lib/metadata/tournament-meta";
-import { fideFlavor } from "@/lib/public/fide-flavor";
 import { formatDwzWithIndex } from "@/lib/dwz/format";
 
 export async function generateMetadata({
@@ -42,7 +48,9 @@ export default async function PublicPlayersPage({
   const tp = await getTranslations("player");
   const tc = await getTranslations("common");
   const tT = await getTranslations("tournament");
-  const flavor = fideFlavor(tournament);
+  const used = await loadUsedRatings(tournament.id);
+  const own = fideListOf(tournament.fideRatingType);
+  const lists = used.formats;
 
   // Inactive players stay VISIBLE (dimmed + tagged): arbiters pre-register
   // players deactivated and activate them on arrival, and the public
@@ -108,14 +116,15 @@ export default async function PublicPlayersPage({
           </h2>
         </div>
 
+        <LiveRefresher url={`/api/public/tournaments/${slugOrId}/live-version`} version={await liveVersion(tournament.id, await visitorView(tournament.id))} />
         {players.length === 0 ? (
           <div className="bg-empty">
             <h3>{tp("noPlayers")}</h3>
           </div>
         ) : (
-          <div
+          <LiveRows
             style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}
-            data-testid="players-table"
+            testId="players-table"
           >
             <table className="bg-table">
               <thead>
@@ -123,20 +132,21 @@ export default async function PublicPlayersPage({
                   <th className="rank">{tp("sno")}</th>
                   <th className="hidden sm:table-cell print:table-cell">{tc("title")}</th>
                   <th>{tc("name")}</th>
-                  <th
+                  {lists.length === 0 && <th
                     className="right"
                     // For Rapid/Blitz events the int. column holds the Standard
                     // Elo when the flavour Elo is missing — spell out the
                     // FIDE fallback chain so viewers don't read it as
                     // "flavour Elo, else DWZ".
                     title={
-                      flavor === "FIDE_RAPID" || flavor === "FIDE_BLITZ"
+                      own !== "FIDE_STANDARD"
                         ? tT("rapidBlitzRatingChainHint")
                         : undefined
                     }
                   >
-                    {tT("intRatingHeaderFide", { fideType: flavor })}
-                  </th>
+                    {FIDE_LIST_NAME[own]}
+                  </th>}
+                  {lists.map((list) => <th key={list} className="right">{FIDE_LIST_NAME[list]}</th>)}
                   <th className="right">{tp("rtgNat")}</th>
                   <th className="hidden sm:table-cell print:table-cell">{tp("fed")}</th>
                   <th className="hidden md:table-cell print:table-cell">{tc("club")}</th>
@@ -145,7 +155,7 @@ export default async function PublicPlayersPage({
               </thead>
               <tbody>
                 {players.map((p) => (
-                  <tr key={p.id} className={p.active ? undefined : "row-withdrawn"}>
+                  <tr key={p.id} className={p.active ? undefined : "row-withdrawn"} data-live-row={p.id}>
                     <td className="num">{p.startingRank}</td>
                     <td className="hidden sm:table-cell print:table-cell">
                       {p.title ? (
@@ -175,9 +185,13 @@ export default async function PublicPlayersPage({
                         </span>
                       )}
                     </td>
-                    <td className="num right">
-                      {p.ratingInternational || "—"}
-                    </td>
+                    {lists.length === 0 && (
+                      <td className="num right">
+                        {p.ratingInternational || "—"}
+                        <RatingMark from={used.fideMark(p.id)} />
+                      </td>
+                    )}
+                    {lists.map((list) => <td key={list} className="num right">{used.listRating(p.id, list) || "—"}</td>)}
                     <td className="num right" style={{ color: "var(--bg-muted)" }}>
                       {formatDwzWithIndex(p.ratingNational, p.dwzIndex)}
                     </td>
@@ -195,7 +209,7 @@ export default async function PublicPlayersPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </LiveRows>
         )}
       </div>
     </>

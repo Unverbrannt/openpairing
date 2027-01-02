@@ -1,7 +1,8 @@
+import { requestedByeResults } from "@/lib/byes/store";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { nextPowerOf2 } from "@/lib/knockout";
-import { buildExcludedRoundPairings, getByeResult } from "@/lib/pairing/converter";
+import { buildExcludedRoundPairings } from "@/lib/pairing/converter";
 import { isSystem, isTeamSystem } from "@/lib/tournament-types";
 import { blockAnswer, refusalAnswer } from "./block-answer";
 import { unsupportedTeamOptionBlock } from "@/lib/blocks/generation";
@@ -218,7 +219,7 @@ async function planManualSwissRound(ctx: RoundGenerationContext): Promise<PlanRe
   const { groupOf, write: groupWrite } = inGroups.groups;
   if (groupOf.size > 0) players.sort((a, b) => (groupOf.get(a.id) ?? 0) - (groupOf.get(b.id) ?? 0));
 
-  const requestedByeResult = getByeResult(tournament.pointsForRequestedBye);
+  const requestedByeResult = await requestedByeResults(db, tournament, nextRoundNumber, [...excludedPlayerIds]);
 
   const rows: PlannedPairing[] = [];
   let boardNumber = 1;
@@ -244,6 +245,7 @@ async function planManualSwissRound(ctx: RoundGenerationContext): Promise<PlanRe
       whitePlayerId: row.whitePlayerId,
       blackPlayerId: row.blackPlayerId,
       result: row.result,
+      byeRequested: true,
     });
   }
 

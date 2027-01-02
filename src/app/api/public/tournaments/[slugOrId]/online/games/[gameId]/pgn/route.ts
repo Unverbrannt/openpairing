@@ -1,6 +1,6 @@
 import { route } from "@/lib/api/route";
 import { pgnOf } from "@/lib/online/mirror";
-import { isGameOver, onlineRefusal, pgnResponse, visitorGame } from "../../../_actions/shared";
+import { isPublicGame, onlineRefusal, pgnResponse, visitorGame } from "../../../_actions/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export const GET = route<Params>(
   { ns: "apiError" },
   async (_request, { slugOrId, gameId }) => {
     const { row, seat } = await visitorGame(slugOrId, gameId);
-    if (!seat && !isGameOver(row)) return onlineRefusal("NO_SEAT");
+    if (!seat && !(await isPublicGame(row))) return onlineRefusal("NO_SEAT");
     return pgnResponse(pgnOf(row), row);
   },
 );

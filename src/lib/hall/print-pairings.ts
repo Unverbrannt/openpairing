@@ -4,10 +4,16 @@ export interface PrintEntrant {
   /** Points before the round; null = the system has none (knockout). */
   points: number | null;
 }
+export interface PrintBye {
+  result: string;
+  byeRequested?: boolean;
+}
 export interface PrintPairing {
   board: number;
   white: PrintEntrant;
   black: PrintEntrant | null;
+  /** What kind of bye, without an opponent. */
+  bye?: PrintBye;
 }
 export interface PrintPairingGroup {
   name: string | null;
@@ -26,13 +32,14 @@ export interface PrintPlayerLine {
   colour: "WHITE" | "BLACK";
   /** Null: a bye. */
   opponent: PrintEntrant | null;
+  bye?: PrintBye;
 }
 
 /** One line per player (or team) in alphabetical order over all groups, byes last. */
 export function byName(groups: readonly PrintPairingGroup[], locale: string): PrintPlayerLine[] {
   const lines = groups.flatMap((g) =>
-    g.pairings.flatMap(({ board, white, black }): PrintPlayerLine[] => [
-      { ...white, board, colour: "WHITE", opponent: black },
+    g.pairings.flatMap(({ board, white, black, bye }): PrintPlayerLine[] => [
+      { ...white, board, colour: "WHITE", opponent: black, ...(bye ? { bye } : {}) },
       ...(black ? [{ ...black, board, colour: "BLACK" as const, opponent: white }] : []),
     ]),
   );

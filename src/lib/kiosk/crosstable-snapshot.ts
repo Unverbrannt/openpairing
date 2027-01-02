@@ -1,10 +1,12 @@
+import { publicViewOf } from "@/lib/broadcast/view";
+import { loadIsLeagueDivision } from "@/lib/league/played-matches-load";
+import { loadTableState, scopeAt } from "@/lib/standings/table-state";
 import { loadScoreStandings } from "@/lib/standings/score-standings";
 import { loadGroupStandings } from "@/lib/reports/group-standings";
 import { buildCrosstableMatrix, buildTeamCrosstableMatrix } from "@/lib/reports/crosstable";
 import { loadLeagueTableNotes } from "@/lib/league/penalties";
 import { loadCrosstableRounds, loadTeamCrosstableRounds } from "@/lib/reports/crosstable-rounds";
 import { isTeamTournament, isTeamSystem } from "@/lib/tournament-types";
-import { loadCompletedRounds } from "@/lib/stages/completed-rounds";
 import type { KioskCrosstableSnapshot } from "./types";
 import { fetchTournamentMeta, now } from "./shared";
 import { loadKioskStages } from "./stage-pipeline";
@@ -21,13 +23,17 @@ export async function getCrosstableSnapshot(
 
   // The kiosk is public (Phase 5 review M1): captain reports the division
   // does not release before approval are held back.
-  const completedRounds = await loadCompletedRounds(tournamentId, pipeline.activeStage?.id, undefined, {
+  const state = await loadTableState(tournamentId, pipeline.activeStage?.id, {
     type: pipeline.activeStage?.pairingSystem ?? t.type,
+    rrMode: t.rrMode,
+    view: publicViewOf(t),
     ...(isTeam ? { publicView: true } : {}),
+    league: await loadIsLeagueDivision({ type: t.type, eventId: t.eventId ?? null, remoteLeagueSeason: t.remoteLeagueSeason }),
   });
-  const lastRound = completedRounds.length
-    ? completedRounds[completedRounds.length - 1].roundNumber
-    : null;
+  const at = state.at();
+  const live = at?.live ? { live: at.live } : {};
+  const open = at?.open ? { open: at.open } : {};
+  const lastRound = at?.round ?? null;
 
   if (lastRound === null) {
     return isTeam
@@ -56,11 +62,11 @@ export async function getCrosstableSnapshot(
   // its rows ranked as the group's standings (`loadStageStandings`); a game
   // against another group's entrant cannot exist, so each matrix is the group's.
   if (pipeline.groups) {
-    const roundOptions = { upToRound: lastRound, stageId: pipeline.activeStage?.id, type: pipeline.activeStage?.pairingSystem ?? t.type };
+    const roundOptions = { ...live, upToRound: lastRound, stageId: pipeline.activeStage?.id, type: pipeline.activeStage?.pairingSystem ?? t.type };
     if (isTeam) {
       const groupStandings = [];
       for (const group of pipeline.groups) {
-        groupStandings.push(await loadScoreStandings(tournamentId, true, lastRound, group.scope, { publicView: true }));
+        groupStandings.push(await loadScoreStandings(tournamentId, true, lastRound, scopeAt(group.scope, at), { publicView: true }));
       }
       // A group table that held captain results back (Phase 5 review M1): the matrix holds them back too.
       const heldBack = groupStandings.some((s) => (s.reportCounts?.held ?? 0) > 0);
@@ -81,6 +87,7 @@ export async function getCrosstableSnapshot(
         tournamentName: t.name,
         tournamentType: t.type,
         round: lastRound,
+        ...open,
         groups,
         updatedAt: now(),
         ...stageMeta,
@@ -91,7 +98,7 @@ export async function getCrosstableSnapshot(
     const groups = [];
     for (const group of pipeline.groups) {
       // A WAM stage's groups: the WAM group tables (final review, finding 2).
-      const standings = await loadGroupStandings(tournamentId, system, group, lastRound);
+      const standings = await loadGroupStandings(tournamentId, system, { ...group, scope: { ...group.scope, ...live } }, lastRound);
       groups.push({
         groupId: group.id,
         index: group.index,
@@ -105,6 +112,7 @@ export async function getCrosstableSnapshot(
       tournamentName: t.name,
       tournamentType: t.type,
       round: lastRound,
+      ...open,
       groups,
       updatedAt: now(),
       ...stageMeta,
@@ -112,8 +120,9 @@ export async function getCrosstableSnapshot(
   }
 
   if (isTeam) {
-    const standings = await loadScoreStandings(tournamentId, true, lastRound, pipeline.scope, { publicView: true });
+    const standings = await loadScoreStandings(tournamentId, true, lastRound, scopeAt(pipeline.scope, at), { publicView: true });
     const teamRoundPairings = await loadTeamCrosstableRounds(tournamentId, {
+      ...live,
       upToRound: lastRound,
       stageId: pipeline.activeStage?.id,
       type: pipeline.activeStage?.pairingSystem ?? t.type,
@@ -127,6 +136,7 @@ export async function getCrosstableSnapshot(
       tournamentName: t.name,
       tournamentType: t.type,
       round: lastRound,
+      ...open,
       rows,
       ...(notes.length > 0 ? { notes } : {}),
       updatedAt: now(),
@@ -134,8 +144,9 @@ export async function getCrosstableSnapshot(
     };
   }
 
-  const standings = await loadScoreStandings(tournamentId, false, lastRound, pipeline.scope);
+  const standings = await loadScoreStandings(tournamentId, false, lastRound, scopeAt(pipeline.scope, at));
   const roundPairings = await loadCrosstableRounds(tournamentId, {
+    ...live,
     upToRound: lastRound,
     stageId: pipeline.activeStage?.id,
   });
@@ -145,6 +156,7 @@ export async function getCrosstableSnapshot(
     tournamentName: t.name,
     tournamentType: t.type,
     round: lastRound,
+    ...open,
     rows,
     updatedAt: now(),
     ...stageMeta,

@@ -1,3 +1,4 @@
+import { keepOrderByHand, startingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireConfigPermission, requireTournamentAccess } from "@/lib/auth-helpers";
@@ -162,7 +163,9 @@ export const POST = route<Params>(
       const sorted =
         mode === "RANDOM"
           ? shuffled(list)
-          : [...list].sort((a, b) => compareSortKeys(sortKeyFn(a), sortKeyFn(b)));
+          : isMidTournament
+            ? [...list].sort((a, b) => compareSortKeys(sortKeyFn(a), sortKeyFn(b)))
+            : startingOrder(list, criterion);
       const previousRanks = new Map(list.map((p) => [p.id, p.startingRank]));
       return sorted.map((player, index) => ({
         playerId: player.id,
@@ -262,6 +265,8 @@ export const POST = route<Params>(
         });
       }
 
+      // Drawn by lot, the order stays as it is; sorted by rating, it follows the list again.
+      if (!midTournament) await keepOrderByHand(tx, id, mode === "RANDOM");
       if (fideModeRevoke) {
         await revokeFideMode(tx, id, userActor(authResult.session), "STARTING_RANK_CHANGE");
       }

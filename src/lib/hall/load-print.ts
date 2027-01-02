@@ -3,6 +3,10 @@
  * the sources the screens read: the pairings snapshot of the kiosk with the
  * points of the arbiter's pairing list, and the tables of the standings page.
  */
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
+import { RATING_SHORT, type RatingSource } from "@/lib/rating-lists/used-rating";
+import type { FideRatingFlavour } from "@/lib/rating-lists/fide-fallback";
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import { ENCOUNTER_SELECT, encounterConfigOfRound } from "@/lib/encounter/config";
 import { commonFormat, matchRows, teamMatchRows } from "./match-rows";
 import { db } from "@/lib/db";
@@ -47,7 +51,7 @@ async function hasEncounters(tournamentId: string, roundNumber: number): Promise
 /** The round's pairings (default: the current round); null = no round is paired. */
 export async function loadPrintPairings(tournamentId: string, round?: number): Promise<PrintPairings | null> {
   const [snapshot, paired] = await Promise.all([
-    getPairingsSnapshot(tournamentId, round, { everyStage: true }),
+    getPairingsSnapshot(tournamentId, round, { everyStage: true, view: LIVE_VIEW }),
     db.round.findMany({
       where: { tournamentId, status: { in: ["PAIRED", "IN_PROGRESS", "COMPLETED"] } },
       orderBy: { roundNumber: "asc" },
@@ -58,11 +62,12 @@ export async function loadPrintPairings(tournamentId: string, round?: number): P
   const stageId = paired.find((r) => r.roundNumber === snapshot.round)?.stageId ?? null;
   const { scoresBefore, teamScoresBefore } = await scoresBeforeForRound(tournamentId, snapshot.round, stageId);
   const points = (id: string, of: Record<string, number> | undefined) => (of ? (of[id] ?? 0) : null);
-  const games = (rows: { boardNumber: number; whitePlayer: { id: string; name: string }; blackPlayer: { id: string; name: string } | null }[]): PrintPairing[] =>
+  const games = (rows: { boardNumber: number; whitePlayer: { id: string; name: string }; blackPlayer: { id: string; name: string } | null; result: string; byeRequested?: boolean }[]): PrintPairing[] =>
     rows.map((p) => ({
       board: p.boardNumber,
       white: { name: p.whitePlayer.name, points: points(p.whitePlayer.id, scoresBefore) },
       black: p.blackPlayer && { name: p.blackPlayer.name, points: points(p.blackPlayer.id, scoresBefore) },
+      ...(p.blackPlayer ? {} : { bye: { result: p.result, byeRequested: p.byeRequested } }),
     }));
   const groups: PrintPairingGroup[] =
     snapshot.variant === "wam"
@@ -97,7 +102,8 @@ export interface PrintStandingsRow {
   name: string;
   withdrawn: boolean;
   club: string | null;
-  rating: number | null;
+  /** One cell per rating column. */
+  ratings: string[];
   points: number[];
   tiebreaks: number[];
 }
@@ -113,8 +119,10 @@ export interface PrintStandings {
   /** Which columns the rows fill. `rank`: a knockout ranking (place and name). */
   kind: "individual" | "team" | "rank";
   wam: boolean;
-  /** The rating column: the players' Elo, or the rating the tournament uses when nobody has one. */
-  ratingIsElo: boolean;
+  /** What the rating column holds; null = nobody is rated. */
+  ratingHead: RatingSource | null;
+  /** A tournament of several formats: a column per FIDE list. */
+  ratingLists: FideRatingFlavour[];
   category: string | null;
   tables: PrintStandingsTable[];
 }
@@ -130,7 +138,7 @@ export async function loadPrintStandings(tournamentId: string, round?: number, c
       stages: { orderBy: { index: "asc" }, select: { id: true } },
       roundsList: { where: { status: "COMPLETED" }, orderBy: { roundNumber: "asc" }, select: { roundNumber: true, stageId: true } },
       categoryConfigs: { select: { id: true, type: true, name: true, maxValue: true, minValue: true, genderFilter: true } },
-      players: { select: { id: true, club: true, ratingInternational: true } },
+      players: { select: { id: true, club: true } },
     },
   });
   // The first stage's table of a pipeline, a league round robin's decided
@@ -151,7 +159,12 @@ export async function loadPrintStandings(tournamentId: string, round?: number, c
       : null;
 
   const players = new Map(tournament.players.map((p) => [p.id, p]));
-  const ratingIsElo = tournament.players.some((p) => p.ratingInternational);
+  const used = await loadUsedRatings(tournamentId);
+  const ratingsOf = (id: string, rating: number): string[] => {
+    if (used.formats.length > 0) return used.formats.map((list) => String(used.listRating(id, list) || "–"));
+    const mark = used.mark(id);
+    return [rating ? `${rating}${mark ? ` ${RATING_SHORT[mark]}` : ""}` : "–"];
+  };
   const category = tournament.categoryConfigs.find((c) => c.id === categoryId) ?? null;
   const categoryPlayers = category && !isTeam ? await loadCategoryPlayerMap(tournamentId, tournament.sortingDisplay) : null;
 
@@ -170,7 +183,7 @@ export async function loadPrintStandings(tournamentId: string, round?: number, c
       name: r.name,
       withdrawn: Boolean(r.withdrawn),
       club: players.get(r.playerId)?.club ?? null,
-      rating: (ratingIsElo ? players.get(r.playerId)?.ratingInternational : r.rating) || null,
+      ratings: ratingsOf(r.playerId, r.rating),
       points: [r.score],
       tiebreaks: r.tiebreaks.map((tb) => tb.value),
     })),
@@ -183,7 +196,7 @@ export async function loadPrintStandings(tournamentId: string, round?: number, c
       name: r.name,
       withdrawn: Boolean(r.withdrawn),
       club: null,
-      rating: r.averageRating || null,
+      ratings: [String(r.averageRating || "–")],
       points: [r.matchPoints, r.gamePoints],
       tiebreaks: r.tiebreaks.map((tb) => tb.value),
     })),
@@ -212,7 +225,7 @@ export async function loadPrintStandings(tournamentId: string, round?: number, c
           {
             name: null,
             tiebreaks: [],
-            rows: loaded.standings.entries.map((e) => ({ rank: e.rank, name: e.playerName, withdrawn: false, club: players.get(e.playerId)?.club ?? null, rating: null, points: [], tiebreaks: [] })),
+            rows: loaded.standings.entries.map((e) => ({ rank: e.rank, name: e.playerName, withdrawn: false, club: players.get(e.playerId)?.club ?? null, ratings: [], points: [], tiebreaks: [] })),
           },
         ];
         break;
@@ -224,5 +237,5 @@ export async function loadPrintStandings(tournamentId: string, round?: number, c
         break;
     }
   }
-  return { round: rounds.includes(shown) ? shown : rounds[0], rounds, kind, wam, ratingIsElo, category: categoryPlayers ? (category?.name ?? null) : null, tables: tables.filter((x) => x.rows.length > 0) };
+  return { round: rounds.includes(shown) ? shown : rounds[0], rounds, kind, wam, ratingHead: used.head, ratingLists: isTeam ? [] : used.formats, category: categoryPlayers ? (category?.name ?? null) : null, tables: tables.filter((x) => x.rows.length > 0) };
 }

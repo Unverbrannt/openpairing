@@ -1,7 +1,7 @@
 import { ENCOUNTER_SELECT, encounterConfigOf, isEncounterRound } from "@/lib/encounter/config";
 import { phaseIndexOf, roundPhasesOf, roundWeight } from "@/lib/round-phases/phases";
 import { db } from "@/lib/db";
-import { LIVE_ROUND_STATUS, liveRounds } from "@/lib/standings/live-rounds";
+import { LIVE_ROUND_STATUS, liveRounds, type LiveRound, type LiveScope } from "@/lib/standings/live-rounds";
 import { calculateWamGroupStandings } from "./standings";
 import { getRoundCount } from "./pairing";
 import type { StandingsResult } from "@/lib/tiebreak/types";
@@ -76,7 +76,7 @@ export interface WamStandingsOptions {
   /** Fold the group rounds up to this round number only (stage standings "after round n"). */
   upToRound?: number;
   /** With the results of rounds not completed yet (`standings/live-rounds.ts`). */
-  live?: boolean;
+  live?: boolean | LiveScope;
   /** The tables of one section of rounds alone, unweighted (`round-phases/phases.ts`). */
   phase?: number;
 }
@@ -126,6 +126,7 @@ export async function calculateWamStandings(
       ...SCHEDULED_ROUND_INCLUDE,
       pairings: {
         select: {
+          ...(options.live ? { id: true } : {}),
           whitePlayerId: true,
           blackPlayerId: true,
           result: true,
@@ -138,7 +139,7 @@ export async function calculateWamStandings(
     },
   });
 
-  const dbRounds = options.live ? liveRounds(readRounds) : readRounds;
+  const dbRounds: LiveRound<(typeof readRounds)[number]>[] = options.live ? liveRounds(readRounds, { withheld: options.live === true ? undefined : options.live.withheld }) : readRounds;
 
   if (isGroupKnockout(tournament)) {
     const bracket = dbRounds.filter((r) => isWamGroupRound(r, true) && (options.upToRound === undefined || r.roundNumber <= options.upToRound));
@@ -151,6 +152,7 @@ export async function calculateWamStandings(
     roundNumber: r.roundNumber,
     ...(encounter && isEncounterRound(r, tournament.type, encounter) ? { encounter: true } : {}),
     ...(phases ? {} : roundWeight(tournament, r)),
+    ...(r.openIds ? { openIds: r.openIds } : {}),
     // A group-phase round is scheduled: a withdrawn player keeps rows after the
     // withdrawal, whose byes / forfeits credit nothing (tiebreak/withdrawal.ts).
     // WAM pairs no round-robin mode (rrMode is hidden for it): a group round
@@ -182,7 +184,7 @@ export async function calculateWamStandings(
   const groups: WamGroupStandingsEntry[] = groupWamPlayers(dbPlayers).map(({ label: groupName, members: players }) => {
     const playerIdSet = new Set(players.map((p) => p.id));
 
-    const completedRounds = countGroupRounds(rounds, playerIdSet);
+    const completedRounds = countGroupRounds(rounds.filter((r) => !r.openIds || !players.some((p) => r.openIds!.has(p.id))), playerIdSet);
     // An extra round made by hand after the group schedule (docs/plans/
     // arbiter-flexibility.md, Phase 2) lengthens the group: never show more
     // completed rounds than the group has.

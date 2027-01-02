@@ -1,3 +1,4 @@
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import { ExpectedStageField } from "@/components/follow-up/stage-outlook";
 import { fixedBoardsOf } from "@/lib/pairing/boards";
 import type { Metadata } from "next";
@@ -11,6 +12,7 @@ import { notFound } from "next/navigation";
 import { getTournamentAccess } from "@/lib/tournament-access";
 import { PairingsView } from "@/components/pairing/pairings-view";
 import { SectionHelp } from "@/components/ui/section-help";
+import { ByeNotice } from "@/components/byes/bye-notice";
 import { PlannedRoundsNote } from "@/components/tournament/planned-rounds-note";
 import { WamGroupBar } from "@/components/wam/group-bar";
 import { groupViewOf, loadWamGroupView } from "@/lib/wam/group-view";
@@ -19,9 +21,12 @@ import { isGroupKnockout } from "@/lib/wam/game-form";
 import { groupWamPlayers } from "@/lib/wam/group-order";
 import { loadGroupTrees } from "@/lib/wam/load-group-trees";
 import { ClockPanel } from "@/components/hall/clock-panel";
+import { BroadcastResultNotices } from "@/components/tournament/broadcast/result-notices";
 import { PlayerReports, ReportPanel } from "@/components/player-reports/reports";
 import { clockRound } from "@/lib/hall/clock-store";
 import { graceOf } from "@/lib/hall/clock";
+import { isLiveBoard, PAIRING_GAME_SELECT, pairingGameOf, PHASE_SELECT } from "@/lib/broadcast/phase";
+import { PgnExportButton } from "@/components/tournament/pgn-export-button";
 import { HallLinks } from "@/components/hall/hall-links";
 import { SwtMirrorBar } from "@/components/tournament/swt-mirror-bar";
 import { overwriteSupportsType } from "@/lib/ingest/overwrite-plan";
@@ -288,7 +293,7 @@ export default async function PairingsPage({
           include: {
             whitePlayer: { select: { id: true, name: true, startingRank: true } },
             blackPlayer: { select: { id: true, name: true, startingRank: true } },
-            broadcastGame: { select: { id: true, status: true } },
+            broadcastGames: { select: PAIRING_GAME_SELECT },
             // A started online game locks its game in the match editor (isLockedGame).
             onlineGame: { select: { status: true } },
           },
@@ -309,7 +314,7 @@ export default async function PairingsPage({
         gameWeight: p.gameWeight,
         whitePlayer: p.whitePlayer ? { id: p.whitePlayer.id, name: p.whitePlayer.name, startingRank: p.whitePlayer.startingRank } : null,
         blackPlayer: p.blackPlayer ? { id: p.blackPlayer.id, name: p.blackPlayer.name, startingRank: p.blackPlayer.startingRank } : null,
-        broadcastGame: p.broadcastGame ? { id: p.broadcastGame.id, status: p.broadcastGame.status } : null,
+        broadcastGame: pairingGameOf(p.broadcastGames),
         onlineGame: p.onlineGame ? { status: p.onlineGame.status } : null,
       })),
     }));
@@ -326,7 +331,7 @@ export default async function PairingsPage({
             homeTeam: { select: { id: true, name: true, startingRank: true } },
             awayTeam: { select: { id: true, name: true, startingRank: true } },
             // Live badge on a team-KO match card when any of its boards is live.
-            boardPairings: { select: { result: true, broadcastGame: { select: { status: true } } } },
+            boardPairings: { select: { result: true, broadcastGame: { select: PHASE_SELECT } } },
           },
         },
       },
@@ -342,7 +347,7 @@ export default async function PairingsPage({
           else if (tp.homeScore === tp.awayScore && tp.homeScore > 0) result = "DRAW";
         }
         const anyBoardLive = tp.boardPairings.some(
-          (bp) => bp.broadcastGame?.status === "LIVE",
+          (bp) => bp.broadcastGame !== null && isLiveBoard(bp.broadcastGame),
         );
         return {
           id: tp.id,
@@ -495,6 +500,7 @@ export default async function PairingsPage({
               projector
             />
           )}
+          {rounds.some((r) => r.status !== "PENDING") && <PgnExportButton tournamentId={tournament.id} />}
         </div>
         <SectionHelp text={th("pairings.section")} />
         {!readOnly && tournament.status !== "COMPLETED" && (
@@ -509,7 +515,9 @@ export default async function PairingsPage({
           />
         )}
         {!readOnly && <ReportPanel />}
+        {!readOnly && (await db.broadcastGame.count({ where: { round: { tournamentId: tournament.id } }, take: 1 })) > 0 && <BroadcastResultNotices tournamentId={tournament.id} />}
         <PlannedRoundsNote tournamentId={tournament.id} />
+        {!readOnly && <ByeNotice tournament={tournament} />}
         {rounds.every((r) => r.status === "PENDING") && <ExpectedStageField tournamentId={tournament.id} surface="dashboard" />}
         {/* A mirror of a SwissChess file: the next update is one click away
             (above all three pairing views; config permission, like the API). */}
@@ -571,7 +579,7 @@ export default async function PairingsPage({
         <KnockoutView
           groups={
             groupKnockout
-              ? { fields: groupFields, selected: wamView?.selected ?? null, pending: rounds.every((r) => r.status === "PENDING") ? (await loadGroupTrees(id)).trees : [] }
+              ? { fields: groupFields, selected: wamView?.selected ?? null, pending: rounds.every((r) => r.status === "PENDING") ? (await loadGroupTrees(id, LIVE_VIEW)).trees : [] }
               : undefined
           }
           tournamentId={tournament.id}

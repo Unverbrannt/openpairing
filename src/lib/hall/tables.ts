@@ -3,6 +3,7 @@
  * a table and who sits there. For the table cards, the hall plan and a
  * player's own board.
  */
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import { db } from "@/lib/db";
 import { getPairingsSnapshot } from "@/lib/kiosk/snapshots";
 import type { KioskPairingsSnapshot } from "@/lib/kiosk/types";
@@ -57,7 +58,7 @@ export interface HallRound {
 
 /** The tables of a round (default: the current one); null: no round is paired. `publicView`: without a lineup that is not public yet. */
 export async function loadHallRound(tournamentId: string, round?: number, publicView = false): Promise<HallRound | null> {
-  const snapshot: KioskPairingsSnapshot = await getPairingsSnapshot(tournamentId, round, { everyStage: true });
+  const snapshot: KioskPairingsSnapshot = await getPairingsSnapshot(tournamentId, round, { everyStage: true, view: LIVE_VIEW });
   if (snapshot.variant === "empty") return null;
   const label = snapshot.stageRoundLabel ?? null;
   if (snapshot.variant === "team") {

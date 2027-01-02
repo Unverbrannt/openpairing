@@ -1,3 +1,4 @@
+import { finishedRounds } from "@/test/mocks/rounds";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 /**
@@ -15,7 +16,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  *    "standings" otherwise; the separate StandingsSubTabs strip is gone.
  */
 
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: async () => "v1" }));
 vi.mock("@/components/survey/survey-card", () => ({ SurveyCard: () => null }));
+vi.mock("@/components/announcement/announcement-card", () => ({ AnnouncementCard: () => null }));
 vi.mock("@/lib/db", async () => ({ db: (await import("@/test/server-page")).createDbStub() }));
 vi.mock("next/navigation", async () => (await import("@/test/server-page")).nextNavigationMock());
 const loadChromeData = vi.fn();
@@ -106,7 +109,7 @@ describe("the description is sanitized at the render boundary", () => {
   });
 
   it("standings branch (a completed round): sanitize(body) as well", async () => {
-    stub.round.findMany.mockResolvedValue([{ roundNumber: 1 }]);
+    stub.round.findMany.mockImplementation(finishedRounds([{ roundNumber: 1 }]));
     const html = await descriptionHtml(await page({ view: "description" }));
     expect(html).toBe(sanitize(HOSTILE));
     expect(html).not.toMatch(/onerror|<script/);
@@ -132,7 +135,7 @@ describe("the chrome's active tab and the single nav strip", () => {
 
   it("no StandingsSubTabs element is rendered on any branch", async () => {
     expect(findAll(await page({ view: "description" }), byName("StandingsSubTabs"))).toEqual([]);
-    stub.round.findMany.mockResolvedValue([{ roundNumber: 1 }]);
+    stub.round.findMany.mockImplementation(finishedRounds([{ roundNumber: 1 }]));
     expect(findAll(await page({}), byName("StandingsSubTabs"))).toEqual([]);
   });
 });

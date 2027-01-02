@@ -35,7 +35,7 @@ export async function loadOutcome(entry: Pick<AggregatedTournament, "tournamentI
   return { place, points: card?.points ?? null };
 }
 
-async function loadFinalPlace(tournamentId: string, playerId: string): Promise<FinalPlace | null> {
+export async function loadFinalPlace(tournamentId: string, playerId: string): Promise<FinalPlace | null> {
   const table = await loadFinalTable(tournamentId, true);
   if (table) {
     const rows = (await loadPlayerStages(tournamentId, playerId, true)).map((s) => s.playerId);

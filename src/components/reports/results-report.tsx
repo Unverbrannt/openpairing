@@ -1,3 +1,4 @@
+import { useByeLabel } from "@/components/byes/use-bye-label";
 import { ReportHeader } from "./report-header";
 import { formatPairingResult, formatResult } from "@/lib/reports/format";
 import { getVisibleColumns } from "@/lib/reports/layout";
@@ -56,7 +57,7 @@ interface ResultsReportProps {
   columns?: LayoutColumn[] | null;
 }
 
-function resolveValue(key: string, p: IndividualPairing): string {
+function resolveValue(key: string, p: IndividualPairing, byeOf: (row: IndividualPairing) => string): string {
   switch (key) {
     case "boardNumber":
       return String(p.boardNumber);
@@ -68,7 +69,7 @@ function resolveValue(key: string, p: IndividualPairing): string {
       return p.blackPlayer
         ? `${p.blackPlayer.startingRank}. ${p.blackPlayer.name}`
         : p.result !== "NOT_PLAYED"
-          ? "bye"
+          ? byeOf(p)
           : "";
     case "result":
       return formatPairingResult(p);
@@ -103,6 +104,8 @@ export function ResultsReport({
 }: ResultsReportProps) {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
+  const tPairing = useTranslations("pairing");
+  const byeOf = useByeLabel(tPairing("bye"));
   const format = useFormat();
   const visible = getVisibleColumns(columns ?? null, "results");
 
@@ -184,7 +187,7 @@ export function ResultsReport({
                       key={col.key}
                       className={`px-3 py-2 ${col.key === "result" ? "text-center tabular-nums" : isRightAligned(col.key) ? "text-right tabular-nums" : ""}`}
                     >
-                      {resolveValue(col.key, p)}
+                      {resolveValue(col.key, p, byeOf)}
                     </td>
                   ))}
                 </tr>

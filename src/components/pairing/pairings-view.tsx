@@ -1,5 +1,6 @@
 "use client";
 
+import { useByeLabel } from "@/components/byes/use-bye-label";
 import { RoundPhaseNote } from "@/components/round-phases/phase-ranges";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -163,6 +164,7 @@ export function PairingsView({
   fixedBoards = {},
 }: PairingsViewProps) {
   const t = useTranslations("pairing");
+  const byeOf = useByeLabel(t("byeParens"));
   const tEncounter = useTranslations("encounter");
   const tc = useTranslations("common");
   const round = useRoundData(tournamentId, initialRounds, { adapter: PAIRING_ROUND_ADAPTER });
@@ -502,7 +504,7 @@ export function PairingsView({
             onSwapColors={canSwapColors ? requestColorSwap : undefined}
             readOnly={readOnly}
             scoresBefore={currentScores}
-            labels={{ bd: t("bd"), white: tc("white"), result: tc("result"), black: tc("black"), bye: t("byeParens"), group: tc("group"), swapColors: t("swapColors"), scoreBefore: scoreBeforeLabel }}
+            labels={{ bd: t("bd"), white: tc("white"), result: tc("result"), black: tc("black"), bye: t("byeParens"), byeOf, group: tc("group"), swapColors: t("swapColors"), scoreBefore: scoreBeforeLabel }}
             chess960Game={
               chess960?.mode === "GAME"
                 ? {

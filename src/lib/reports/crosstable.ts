@@ -1,4 +1,5 @@
 // src/lib/reports/crosstable.ts
+import { isRequestedBye } from "@/lib/byes/rules";
 import { formatResultCompact } from "./format";
 import { encounterScoreFor } from "@/lib/encounter/display";
 import { rowHasDeduction } from "@/lib/league/table-notes";
@@ -14,6 +15,8 @@ export interface CrosstableRow {
   rank: number;
   score: number;
   cells: (CrosstableCell | null)[];
+  /** Rounds sat out on request: no opponent, so no cell. Absent: none. */
+  byes?: { roundNumber: number; result: string; byeRequested: true }[];
 }
 
 interface StandingsPlayer {
@@ -30,6 +33,7 @@ interface RoundPairings {
     whitePlayerId: string;
     blackPlayerId: string | null;
     result: string;
+    byeRequested?: boolean | null;
     /** The single games of a Swiss encounter: the cell shows their score ("2:1"). */
     encounterResults?: unknown;
   }[];
@@ -55,7 +59,11 @@ export function buildCrosstableMatrix(
 
   for (const round of rounds) {
     for (const pairing of round.pairings) {
-      if (!pairing.blackPlayerId) continue;
+      if (!pairing.blackPlayerId) {
+        const row = rows[playerIndex.get(pairing.whitePlayerId) ?? -1];
+        if (row && isRequestedBye(pairing)) (row.byes ??= []).push({ roundNumber: round.roundNumber, result: pairing.result, byeRequested: true });
+        continue;
+      }
 
       const whiteIdx = playerIndex.get(pairing.whitePlayerId);
       const blackIdx = playerIndex.get(pairing.blackPlayerId);

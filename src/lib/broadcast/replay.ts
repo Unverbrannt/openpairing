@@ -1,6 +1,7 @@
 // Client-safe replay of a single stored game PGN into per-ply positions for
 // the game viewer. Pure chessops, no DB — runs in the browser.
 
+import { TRAIL_LENGTH } from "./board-motion";
 import { makeFen } from "chessops/fen";
 import { emptyHeaders, parseComment, parsePgn, startingPosition } from "chessops/pgn";
 import { makeSanAndPlay, parseSan } from "chessops/san";
@@ -65,3 +66,17 @@ export function replayGame(pgn: string): GameReplay {
 
   return { startFen, plies };
 }
+
+const replays = new Map<string, GameReplay>();
+/** {@link replayGame} for readers that ask for the same games every second. */
+export function replayCached(pgn: string): GameReplay {
+  const known = replays.get(pgn);
+  if (known) return known;
+  if (replays.size >= 400) replays.clear();
+  const replay = replayGame(pgn);
+  replays.set(pgn, replay);
+  return replay;
+}
+
+/** The last positions of a game, oldest first: what a board plays when several moves arrive at once. */
+export const trailOf = ({ startFen, plies }: GameReplay): string[] => [startFen, ...plies.map((p) => p.fen)].slice(-TRAIL_LENGTH);

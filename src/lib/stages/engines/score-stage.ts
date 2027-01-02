@@ -1,3 +1,4 @@
+import type { StandingsScope } from "@/lib/tiebreak/types";
 import type { StageGroup, StagePairingSystem } from "@/generated/prisma/client";
 import { calculateStandings } from "@/lib/tiebreak/calculator";
 import { calculateTeamStandings } from "@/lib/tiebreak/team-calculator";
@@ -30,6 +31,10 @@ type Entrants = "individual" | "team";
 function viewOptions(ctx: StageContext): { publicView?: true; live?: true } {
   return { ...(ctx.publicView ? { publicView: true } : {}), ...(ctx.live ? { live: true } : {}) };
 }
+
+/** What a public view must not see yet goes with the scope; the plain live table needs none. */
+const seen = (ctx: StageContext, scope: StandingsScope | undefined): StandingsScope | undefined =>
+  typeof ctx.live === "object" ? { ...scope, live: ctx.live } : scope;
 
 /** playerId/teamId → StageGroup id, for grouped stages (grouped RR). */
 function groupByEntrant(
@@ -71,7 +76,7 @@ async function rankGroupedStage(
   for (const { group, scope } of groupScopes) {
     if (kind === "team") {
       const result = ctx.publicView || ctx.live
-        ? await calculateTeamStandings(ctx.tournament.id, upToRound, scope, viewOptions(ctx))
+        ? await calculateTeamStandings(ctx.tournament.id, upToRound, seen(ctx, scope), viewOptions(ctx))
         : await calculateTeamStandings(ctx.tournament.id, upToRound, scope);
       for (const row of result.rows) {
         ranking.push({
@@ -88,7 +93,7 @@ async function rankGroupedStage(
       continue;
     }
 
-    const result = await (ctx.live ? calculateStandings(ctx.tournament.id, undefined, scope, { live: true }) : calculateStandings(ctx.tournament.id, upToRound, scope));
+    const result = await (ctx.live ? calculateStandings(ctx.tournament.id, undefined, seen(ctx, scope), { live: true }) : calculateStandings(ctx.tournament.id, upToRound, scope));
     for (const row of result.rows) {
       ranking.push({
         playerId: row.playerId,
@@ -177,7 +182,7 @@ export function createScoreStageEngine(
         // view (final review) passes `publicView`: a division that does not
         // release captain results before approval holds them back here too.
         const result = ctx.publicView || ctx.live
-          ? await calculateTeamStandings(ctx.tournament.id, upToRound, scope, viewOptions(ctx))
+          ? await calculateTeamStandings(ctx.tournament.id, upToRound, seen(ctx, scope), viewOptions(ctx))
           : scope
           ? await calculateTeamStandings(ctx.tournament.id, upToRound, scope)
           : await calculateTeamStandings(ctx.tournament.id, upToRound);
@@ -191,7 +196,7 @@ export function createScoreStageEngine(
       }
 
       const result = ctx.live
-        ? await calculateStandings(ctx.tournament.id, undefined, scope, { live: true })
+        ? await calculateStandings(ctx.tournament.id, undefined, seen(ctx, scope), { live: true })
         : scope
         ? await calculateStandings(ctx.tournament.id, upToRound, scope)
         : await calculateStandings(ctx.tournament.id, upToRound);

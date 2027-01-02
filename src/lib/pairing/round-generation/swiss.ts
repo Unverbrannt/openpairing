@@ -1,7 +1,8 @@
+import { requestedByeResults } from "@/lib/byes/store";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { cumulativeDisplayScores, orderPairingsForDisplay } from "@/lib/pairing/board-order";
-import { buildExcludedRoundPairings, getByeResult } from "@/lib/pairing/converter";
+import { buildExcludedRoundPairings } from "@/lib/pairing/converter";
 import { pairsByTable, tableScores } from "@/lib/encounter/pairing-input";
 import { engineFailedBlock } from "@/lib/blocks/engine";
 import { blockAnswer, refusalAnswer, unratedPreflightAnswer } from "./block-answer";
@@ -135,7 +136,7 @@ export async function planSwissRound(ctx: RoundGenerationContext): Promise<PlanR
   if (ctx.checkOnly) return makePlan("swiss", "check", nextRoundNumber, []);
   const pairingOutput = engineRun.output;
 
-  const requestedByeResult = getByeResult(tournament.pointsForRequestedBye);
+  const requestedByeResult = await requestedByeResults(db, tournament, nextRoundNumber, [...excludedPlayerIds]);
 
   // Order pairings for display so board 1 holds the leading players
   // (FIDE/DSB convention). This only RE-ORDERS engine output — it never
@@ -199,6 +200,7 @@ export async function planSwissRound(ctx: RoundGenerationContext): Promise<PlanR
       whitePlayerId: bye.player,
       blackPlayerId: null,
       result: byeResult,
+      ...(byeResult === "BYE" ? {} : { byeRequested: false }),
     });
   }
   // A withdrawn player gets no row, not even the requested bye of an
@@ -214,6 +216,7 @@ export async function planSwissRound(ctx: RoundGenerationContext): Promise<PlanR
       whitePlayerId: row.whitePlayerId,
       blackPlayerId: row.blackPlayerId,
       result: row.result,
+      byeRequested: true,
     });
   }
 

@@ -88,6 +88,11 @@ export const TOURNAMENT_BACKUP_FIELDS: BackupFieldTable = {
   fideMode: target("FIDE mode is enabled / revoked deliberately, never by a restore"),
   fideModeRevokedAt: target("belongs to the target's FIDE-mode history"),
   broadcastRevision: target("runtime counter of the live broadcast"),
+  broadcastDelayMinutes: target("the running broadcast's setup: a restore never shortens its delay"),
+  broadcastStaffLive: target("the running broadcast's setup"),
+  broadcastAutoResults: target("the running broadcast's setup"),
+  projectorLive: target("what the hall's projector shows"),
+  projectorKey: target("secret of the target's projector link"),
   heroImageUrl: target("media lives outside the JSON backup"),
   externalSource: target("ingest provenance of the target"),
   externalRef: target("ingest provenance of the target"),
@@ -183,6 +188,7 @@ export const PLAYER_BACKUP_FIELDS: BackupFieldTable = {
   squadEntryId: carry,
   // WAM: counts for the group draw only (src/lib/wam/draw-groups.ts).
   wamRatingBoost: carry,
+  fideRatings: carry,
 };
 
 export const SUBGROUP_BACKUP_FIELDS: BackupFieldTable = {
@@ -314,6 +320,7 @@ export const PAIRING_BACKUP_FIELDS: BackupFieldTable = {
   gameFormat: carry,
   gameTimeControl: carry,
   gameWeight: carry,
+  byeRequested: carry,
   chess960Sp: carry,
   encounterResults: carryJson,
   // Carried (players carry theirs): the TRF export tells a late entrant's
@@ -466,6 +473,7 @@ export const EXCLUDED_ROUND_BACKUP_FIELDS: BackupFieldTable = {
   requestedBy: carry,
   requestedAt: carry,
   note: carry,
+  points: carry,
   playerId: ref("playerRank"),
   roundId: parent,
 };
@@ -640,9 +648,11 @@ export const BACKUP_MODELS: Readonly<Record<string, BackupFieldTable | { notCarr
   BroadcastGame: {
     notCarried: "ingested live game data, refetched from the feed; the ONLINE source's rows are rebuilt from the restored OnlineGame rows (rebuildOnlineMirror)",
   },
+  BroadcastGameState: { notCarried: "what a live game was during the broadcast delay; deleted after some two hours" },
   OnlineChatMessage: {
     notCarried: "private chat between the two players and the arbiters during a game: conversation, not a tournament record; the game's moves and result are carried with the OnlineGame",
   },
+  TournamentAnnouncement: { notCarried: "the announcement's PDF and logo are files in object storage; a restore keeps the row, an import makes its own" },
   TournamentImage: { notCarried: "banner / gallery media in object storage, outside the JSON backup" },
   MagicLinkToken: { notCarried: "login secret; never leaves the server" },
   Highlight: { notCarried: "derived feed items, recomputed from results" },

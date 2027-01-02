@@ -4,6 +4,7 @@
  * src/lib/results/validate.ts, the transaction bodies in
  * src/lib/results/entry.ts.
  */
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import type { KoGamesConfig } from "@/lib/knockout/round-games";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -142,6 +143,7 @@ export async function enterTeamResults(ctx: PatchContext, body: unknown, options
   // revert if results were cleared). No-op for knockout.
   await syncTournamentStatus(id);
   // The next round of a schedule is announced when this one completes.
+  await broadcastFollowsResults(id, roundNumber);
   if (completed) fireNextRoundPaired(id, roundNumber);
 
   const updatedRound = await getRound(id, roundNumber);
@@ -228,6 +230,7 @@ export async function enterIndividualResults(
   // A level knockout match gets its tiebreak games at once (none elsewhere).
   await syncKoTiebreaks(id, roundNumber);
   // The next round of a schedule is announced when this one completes.
+  await broadcastFollowsResults(id, roundNumber);
   if (completed) fireNextRoundPaired(id, roundNumber);
 
   // Return updated round data

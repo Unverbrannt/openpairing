@@ -1,4 +1,5 @@
 // src/app/api/tournaments/[id]/export/excel/route.ts
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
 import ExcelJS from "exceljs";
 import { requireTournamentReadAccess } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
@@ -108,7 +109,7 @@ export const GET = route<{ id: string }>(
     const isWholeTournamentTable = (reportType: string | null) =>
       getExcelReport(reportType)?.wholeTournamentTable === true;
 
-    const ctx = createExcelReportContext({ tournamentId: id, tournament });
+    const ctx = createExcelReportContext({ tournamentId: id, tournament, used: await loadUsedRatings(id) });
     const { tournamentInfo } = ctx;
     // The played rounds as the reports page offers them (a league round
     // robin's table rounds too — the one loader, Phase 3 review finding 2).

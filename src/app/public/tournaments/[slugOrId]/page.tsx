@@ -1,3 +1,13 @@
+import { RatingCells, RatingHeads } from "@/components/rating/rating-columns";
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
+import { LiveRefresher } from "@/components/standings/live-refresher";
+import { LiveRows } from "@/components/standings/live-rows";
+import { RankChange, TableStatus } from "@/components/standings/table-status";
+import { visitorView } from "@/lib/broadcast/viewer";
+import { loadIsLeagueDivision } from "@/lib/league/played-matches-load";
+import { liveVersion } from "@/lib/standings/live-version";
+import { loadRankChanges, NO_CHANGES } from "@/lib/standings/rank-changes";
+import { loadTableState, scopeAt, type TableAt } from "@/lib/standings/table-state";
 import { roundPhasesOf } from "@/lib/round-phases/phases";
 import { PhaseTables } from "@/components/round-phases/phase-tables";
 import { PhaseOverallNote } from "@/components/round-phases/phase-ranges";
@@ -5,7 +15,7 @@ import { runningStage } from "@/lib/main-tournament/running";
 import { isWholeAddress, loadStageLinks, publicStagePath } from "@/lib/follow-up/links";
 import { permanentRedirect, redirect } from "next/navigation";
 import { TimeControlText } from "@/components/match-format/time-control-text";
-import { ExpectedStageField, GroupComparisons, LiveStageTable, StageMark } from "@/components/follow-up/stage-outlook";
+import { ExpectedStageField, GroupComparisons, StageMark } from "@/components/follow-up/stage-outlook";
 import { TiebreakLabel } from "@/components/tournament/tiebreak-label";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -34,9 +44,12 @@ import {
 } from "@/components/dwz/rating-preview-cell";
 import { sanitize } from "@/lib/description/sanitize";
 import { loadChromeData } from "@/lib/public/chrome-data";
+import { ByeRulesText } from "@/components/byes/bye-rules-text";
+import { byeRulesOf, offersByes } from "@/lib/byes/rules";
 import { Accommodations } from "@/components/public/accommodations";
 import { RegistrationSection } from "@/components/public/registration-section";
 import { PublicBracketSection } from "@/components/public/public-bracket-section";
+import { AnnouncementCard } from "@/components/announcement/announcement-card";
 import { SurveyCard } from "@/components/survey/survey-card";
 import { PublicTournamentChrome } from "@/components/public/public-tournament-chrome";
 import { RoundChips } from "@/components/board-grid/round-chips";
@@ -58,7 +71,6 @@ import {
   resolveStageView,
 } from "@/lib/stages/public-surface";
 import { loadStageStandings } from "@/lib/stages/standings";
-import { loadCompletedRounds } from "@/lib/stages/completed-rounds";
 import { loadFinalRanking } from "@/lib/stages/final-ranking";
 import { withdrawnRowClass } from "@/lib/withdrawn-row";
 
@@ -194,6 +206,7 @@ export default async function PublicStandingsPage({
         />
         <div className="bracket-wide px-3 py-6 sm:px-8">
           <SurveyCard tournament={tournament} />
+          <AnnouncementCard tournament={tournament} />
           {!onDescription && <RegistrationSection tournament={tournament} invite={invite} />}
           {onDescription ? <TournamentDescription tournament={tournament} /> : <PublicBracketSection tournamentId={tournament.id} />}
           <div style={{ marginTop: 24 }}>
@@ -206,10 +219,16 @@ export default async function PublicStandingsPage({
 
   // A public table (team leagues, Phase 5 review M1): captain reports the
   // division does not release before approval are held back.
-  const completedRounds = await loadCompletedRounds(tournament.id, selectedStage?.id, undefined, {
+  const seen = await visitorView(tournament.id);
+  const table = await loadTableState(tournament.id, selectedStage?.id, {
     type: selectedStage?.pairingSystem ?? tournament.type,
+    rrMode: tournament.rrMode,
+    view: seen,
     publicView: true,
+    league: await loadIsLeagueDivision({ type: tournament.type, eventId: tournament.eventId, remoteLeagueSeason: tournament.remoteLeagueSeason }),
   });
+  const completedRounds = table.rounds;
+  const refresher = <LiveRefresher url={`/api/public/tournaments/${slugOrId}/live-version`} version={await liveVersion(tournament.id, seen)} />;
 
   // A stage decides its own table's flavour; `tournament.type` is pinned to stage
   // 0's system and would send a KNOCKOUT stage through the Swiss table.
@@ -247,12 +266,13 @@ export default async function PublicStandingsPage({
           ) : (
             <>
               <SurveyCard tournament={tournament} />
+              <AnnouncementCard tournament={tournament} />
               <RegistrationSection tournament={tournament} invite={invite} />
               <h2 className="bg-h2" style={{ marginBottom: 14 }}>
                 {ts("standings")}
               </h2>
               {stageTabStrip}
-              <LiveStageTable tournamentId={tournament.id} surface="public" />
+              {refresher}
               <GroupComparisons tournamentId={tournament.id} surface="public" />
               <ExpectedStageField tournamentId={tournament.id} surface="public" />
               {groupKnockout ? (
@@ -270,9 +290,8 @@ export default async function PublicStandingsPage({
     );
   }
 
-  const selectedRound = roundParam
-    ? parseInt(roundParam, 10)
-    : (completedRounds[completedRounds.length - 1]?.roundNumber ?? 0);
+  const at = table.at(roundParam ? parseInt(roundParam, 10) : undefined);
+  const selectedRound = at?.round ?? 0;
 
   // Scoping a score stage's table (`resolvePublicStageScope`, shared with the
   // crosstable page): one table per StageGroup of a grouped stage, else the
@@ -311,6 +330,7 @@ export default async function PublicStandingsPage({
         ) : (
           <>
             <SurveyCard tournament={tournament} />
+            <AnnouncementCard tournament={tournament} />
             <RegistrationSection tournament={tournament} invite={invite} />
             <div
               style={{
@@ -322,20 +342,11 @@ export default async function PublicStandingsPage({
                 gap: 10,
               }}
             >
-              <h2 className="bg-h2">
-                {ts("standings")}{" "}
-                <span className="count">
-                  {ts("standingsFooter", {
-                    round: selectedRound,
-                    total: tournament.rounds,
-                    completed: completedRounds.length,
-                  })}
-                </span>
-              </h2>
+              <h2 className="bg-h2">{ts("standings")}</h2>
             </div>
 
             {stageTabStrip}
-            <LiveStageTable tournamentId={tournament.id} surface="public" />
+            {refresher}
             <GroupComparisons tournamentId={tournament.id} surface="public" />
 
             {!isWam && !showFinalRanking && !isBracketStage && completedRounds.length > 0 && (
@@ -351,8 +362,8 @@ export default async function PublicStandingsPage({
                   }
                   {...(selectedStage
                     ? {
-                        numbers: selectedStage.completedRoundNumbers,
-                        completed: selectedStage.completedRoundNumbers,
+                        numbers: completedRounds.map((r) => r.roundNumber),
+                        completed: completedRounds.map((r) => r.roundNumber),
                       }
                     : {})}
                 />
@@ -370,6 +381,7 @@ export default async function PublicStandingsPage({
             )}
 
             {!showFinalRanking && !isBracketStage && !groupKnockout && <PhaseOverallNote phases={roundPhasesOf(tournament)} />}
+            {at && !showFinalRanking && !isBracketStage && <TableStatus at={at} />}
             {showFinalRanking ? (
               <FinalRankingTable tournament={tournament} />
             ) : isBracketStage && selectedStage ? (
@@ -385,8 +397,8 @@ export default async function PublicStandingsPage({
                       <TeamStandingsTable
                         tournamentId={tournament.id}
                         round={selectedRound}
-                        flavor={fideFlavor(tournament)}
                         scope={group.scope}
+                        at={at}
                       />
                     </GroupBlock>
                   ) : (
@@ -401,6 +413,7 @@ export default async function PublicStandingsPage({
                       tournamentSortingDisplay={tournament.sortingDisplay}
                       categoryId={categoryParam}
                       scope={group.scope}
+                        at={at}
                       heading={group.label}
                     />
                   ),
@@ -409,16 +422,16 @@ export default async function PublicStandingsPage({
             ) : groupKnockout ? (
               <>
                 <WamTrees tournamentId={tournament.id} group={groupParam} />
-                <WamStandingsTable tournamentId={tournament.id} basePath={basePath} flavor={fideFlavor(tournament)} group={groupParam} bar={false} />
+                <WamStandingsTable tournamentId={tournament.id} basePath={basePath} flavor={fideFlavor(tournament)} group={groupParam} bar={false} at={at} />
               </>
             ) : isWam ? (
-              <WamStandingsTable tournamentId={tournament.id} basePath={basePath} flavor={fideFlavor(tournament)} group={groupParam} />
+              <WamStandingsTable tournamentId={tournament.id} basePath={basePath} flavor={fideFlavor(tournament)} group={groupParam} at={at} />
             ) : isTeam ? (
               <TeamStandingsTable
                 tournamentId={tournament.id}
                 round={selectedRound}
-                flavor={fideFlavor(tournament)}
                 scope={stageScope}
+                at={at}
                 bracketSystem={bracketSystem}
                 // Team leagues: a division's table shows its promotion / relegation zones.
                 zoneSlots={
@@ -442,11 +455,12 @@ export default async function PublicStandingsPage({
                 tournamentSortingDisplay={tournament.sortingDisplay}
                 categoryId={categoryParam}
                 scope={stageScope}
+                at={at}
                 bracketSystem={bracketSystem}
               />
             )}
             {!showFinalRanking && !isBracketStage && !groupKnockout && (
-              <PhaseTables tournament={tournament} round={selectedRound} groups={groupedScopes} group={groupParam} playerPath={`${basePath}/players`} />
+              <PhaseTables tournament={tournament} round={selectedRound} groups={groupedScopes} group={groupParam} playerPath={`${basePath}/players`} live={at?.live} />
             )}
           </>
         )}
@@ -523,6 +537,10 @@ async function TournamentInfo({
     rounds: number;
     remarks: string | null;
     accommodations: string | null;
+    type: string;
+    byeRules: string | null;
+    pointsForRequestedBye: number;
+    byeRequestCutoffHours: number;
   };
 }) {
   const tt = await getTranslations("tournament");
@@ -618,6 +636,12 @@ async function TournamentInfo({
         })()
       )}
     </div>
+    {offersByes(tournament) && tournament.byeRules && (
+      <section style={{ marginTop: 20 }}>
+        <h3 className="bg-h3" style={{ margin: "0 0 8px" }}>{(await getTranslations("byes"))("rulesTitle")}</h3>
+        <ByeRulesText rules={byeRulesOf(tournament)} cutoffHours={tournament.byeRequestCutoffHours} />
+      </section>
+    )}
     <Accommodations text={tournament.accommodations} />
     </>
   );
@@ -828,7 +852,9 @@ async function IndividualStandingsTable({
   scope,
   bracketSystem,
   heading,
+  at,
 }: {
+  at: TableAt | null;
   tournamentId: string;
   basePath: string;
   round: number;
@@ -848,7 +874,7 @@ async function IndividualStandingsTable({
    */
   heading?: string;
 }) {
-  const standings = await loadScoreStandings(tournamentId, false, round, scope);
+  const standings = await loadScoreStandings(tournamentId, false, round, scopeAt(scope, at));
   const bracketRanks = bracketSystem ? await loadBracketRanks(tournamentId, bracketSystem, { upToRound: round }) : null;
   const ts = await getTranslations("standings");
   const tc = await getTranslations("common");
@@ -864,18 +890,21 @@ async function IndividualStandingsTable({
     categoryId,
     tournamentSortingDisplay,
   );
+  const changes = bracketSystem
+    ? NO_CHANGES
+    : await loadRankChanges(rows, at?.before, (row) => row.playerId, async (before) =>
+        filterRowsByCategoryId((await loadScoreStandings(tournamentId, false, before, scope)).rows, tournamentId, categoryId, tournamentSortingDisplay),
+      );
   const showDwz = anyPlayerHasRatingPreview(rows);
+  const used = await loadUsedRatings(tournamentId);
   const table = (
-    <div
-      style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}
-      data-testid="standings-table"
-    >
+    <LiveRows style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }} testId="standings-table">
       <table className="bg-table">
         <thead>
           <tr>
             <th className="rank">{ts("rank")}</th>
             <th>{tc("name")}</th>
-            <th className="right">{tT("ratingHeaderFide", { fideType: flavor })}</th>
+            <RatingHeads used={used} className="right" label={tT("ratingHeaderFide", { fideType: used.head ?? "NONE" })} />
             <th className="right">{tc("score")}</th>
             {showDwz && (
               <th className="right" title={ts(`${ratingPreviewLabelKey(flavor)}Tooltip`)}>
@@ -893,10 +922,12 @@ async function IndividualStandingsTable({
           {rows.map((row, idx) => (
             <tr
               key={row.playerId}
+              data-live-row={row.playerId}
               className={withdrawnRowClass(idx < 3 ? "lead" : "", row.withdrawn)}
             >
-              <td className="num">
+              <td className="num" style={{ whiteSpace: "nowrap" }}>
                 <span className="rank">{row.rank}</span>
+                <RankChange changes={changes} id={row.playerId} />
               </td>
               <td style={{ fontWeight: 500, whiteSpace: "nowrap" }}>
                 <Link href={`${basePath}/players/${row.playerId}`} style={{ color: "inherit" }}>
@@ -915,9 +946,7 @@ async function IndividualStandingsTable({
                 )}
                 <StageMark surface="public" tournamentId={tournamentId} entrantId={row.playerId} place={standings.rows.findIndex((r) => r.playerId === row.playerId) + 1} />
               </td>
-              <td className="num right" style={{ color: "var(--bg-muted)" }}>
-                {row.rating}
-              </td>
+              <RatingCells used={used} id={row.playerId} rating={row.rating} className="num right" style={{ color: "var(--bg-muted)" }} />
               <td className="num right" style={{ fontWeight: 700 }}>
                 {format.score(row.score)}
               </td>
@@ -939,7 +968,7 @@ async function IndividualStandingsTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </LiveRows>
   );
   if (heading === undefined) return table;
   if (rows.length === 0 && standings.rows.length > 0) return null;
@@ -963,7 +992,9 @@ async function WamStandingsTable({
   flavor,
   group: groupParam,
   bar = true,
+  at,
 }: {
+  at: TableAt | null;
   tournamentId: string;
   basePath: string;
   flavor: FideFlavor;
@@ -972,13 +1003,20 @@ async function WamStandingsTable({
   /** The choice of group stands above already. */
   bar?: boolean;
 }) {
-  const result = await calculateWamStandings(tournamentId);
+  const result = at?.live ? await calculateWamStandings(tournamentId, { live: at.live }) : await calculateWamStandings(tournamentId);
+  const changes = await loadRankChanges(
+    result.groups.flatMap((g) => g.standings.rows),
+    at?.before,
+    (row) => row.playerId,
+    async (before) => (await calculateWamStandings(tournamentId, { upToRound: before })).groups.flatMap((g) => g.standings.rows),
+  );
   const view = wamGroupView(result.groups.map((g) => ({ group: g.groupName })), groupParam);
   const ts = await getTranslations("standings");
   const tc = await getTranslations("common");
   const tT = await getTranslations("tournament");
   const format = await getFormat();
   const previewKey = ratingPreviewLabelKey(flavor);
+  const used = await loadUsedRatings(tournamentId);
   const dwzPreviewLabel = ts(previewKey);
   const dwzPreviewTooltip = ts(`${previewKey}Tooltip`);
 
@@ -997,16 +1035,13 @@ async function WamStandingsTable({
               })}
               )
             </h3>
-            <div
-              style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}
-              data-testid="standings-table"
-            >
+            <LiveRows style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }} testId="standings-table">
               <table className="bg-table">
                 <thead>
                   <tr>
                     <th className="rank">{ts("rank")}</th>
                     <th>{tc("name")}</th>
-                    <th className="right">{tT("ratingHeaderFide", { fideType: flavor })}</th>
+                    <RatingHeads used={used} className="right" label={tT("ratingHeaderFide", { fideType: used.head ?? "NONE" })} />
                     <th className="right">{tc("score")}</th>
                     {showDwz && (
                       <th className="right" title={dwzPreviewTooltip}>
@@ -1024,10 +1059,12 @@ async function WamStandingsTable({
                   {group.standings.rows.map((row, idx) => (
                     <tr
                       key={row.playerId}
+                      data-live-row={row.playerId}
                       className={withdrawnRowClass(idx < 3 ? "lead" : "", row.withdrawn)}
                     >
-                      <td className="num">
+                      <td className="num" style={{ whiteSpace: "nowrap" }}>
                         <span className="rank">{row.rank}</span>
+                        <RankChange changes={changes} id={row.playerId} />
                       </td>
                       <td style={{ fontWeight: 500, whiteSpace: "nowrap" }}>
                         <Link
@@ -1049,9 +1086,7 @@ async function WamStandingsTable({
                         )}
                         <StageMark surface="public" tournamentId={tournamentId} entrantId={row.playerId} place={idx + 1} />
                       </td>
-                      <td className="num right" style={{ color: "var(--bg-muted)" }}>
-                        {row.rating}
-                      </td>
+                      <RatingCells used={used} id={row.playerId} rating={row.rating} className="num right" style={{ color: "var(--bg-muted)" }} />
                       <td className="num right" style={{ fontWeight: 700 }}>
                         {format.score(row.score)}
                       </td>
@@ -1073,7 +1108,7 @@ async function WamStandingsTable({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </LiveRows>
           </div>
         );
       })}
@@ -1084,15 +1119,15 @@ async function WamStandingsTable({
 async function TeamStandingsTable({
   tournamentId,
   round,
-  flavor,
   scope,
   bracketSystem,
   zoneSlots = null,
   withdrawnLast = false,
+  at,
 }: {
+  at: TableAt | null;
   tournamentId: string;
   round: number;
-  flavor: FideFlavor;
   /** Team leagues (Phase 2b): the division ranks withdrawn teams last (a footnote says so). */
   withdrawnLast?: boolean;
   /** Team leagues: the division's promotion / relegation slots (null: no zones). */
@@ -1107,7 +1142,7 @@ async function TeamStandingsTable({
   bracketSystem?: string;
 }) {
   // Public (Phase 5 review M1): unreleased captain results held back.
-  const scoreStandings = await loadScoreStandings(tournamentId, true, round, scope, { publicView: true });
+  const scoreStandings = await loadScoreStandings(tournamentId, true, round, scopeAt(scope, at), { publicView: true });
   // A held captain result decides no bracket match here either (Phase 6 item 7).
   const bracketRanks = bracketSystem
     ? await loadBracketRanks(tournamentId, bracketSystem, { upToRound: round, publicView: true })
@@ -1115,6 +1150,9 @@ async function TeamStandingsTable({
   const teamStandings = bracketRanks
     ? { ...scoreStandings, rows: rankRowsByBracket(scoreStandings.rows, (row) => row.teamId, bracketRanks) }
     : scoreStandings;
+  const changes = bracketSystem
+    ? NO_CHANGES
+    : await loadRankChanges(teamStandings.rows, at?.before, (row) => row.teamId, async (before) => (await loadScoreStandings(tournamentId, true, before, scope, { publicView: true })).rows);
   const ts = await getTranslations("standings");
   const tt = await getTranslations("team");
   const tT = await getTranslations("tournament");
@@ -1131,21 +1169,19 @@ async function TeamStandingsTable({
   // Team leagues (Phase 2b): the table's footnotes (deductions, withdrawn last).
   const tn = await getTranslations("league.notes");
   const format = await getFormat();
+  const used = await loadUsedRatings(tournamentId);
   const penalties = teamStandings.rows.some((r) => r.penalty) ? await loadTeamPenalties(tournamentId) : [];
   const notes = leagueTableNotes(teamStandings.rows, penalties, { withdrawnLast, upToRound: round, reports: scoreStandings.reportCounts });
 
   return (
     <>
-    <div
-      style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}
-      data-testid="standings-table"
-    >
+    <LiveRows style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }} testId="standings-table">
       <table className="bg-table">
         <thead>
           <tr>
             <th className="rank">{ts("rank")}</th>
             <th>{tt("team")}</th>
-            <th className="right">{tT("avgRatingHeaderShortFide", { fideType: flavor })}</th>
+            <th className="right">{tT("avgRatingHeaderShortFide", { fideType: used.head ?? "NONE" })}</th>
             <th className="right">{ts("mp")}</th>
             <th className="right">{ts("gp")}</th>
             {teamStandings.tiebreakColumns.map((col) => (
@@ -1159,10 +1195,12 @@ async function TeamStandingsTable({
           {teamStandings.rows.map((row, idx) => (
             <tr
               key={row.teamId}
+              data-live-row={row.teamId}
               className={withdrawnRowClass(`${idx < 3 ? "lead" : ""} ${zoneRowClass(zones.get(row.teamId))}`.trim(), row.withdrawn)}
             >
-              <td className="num">
+              <td className="num" style={{ whiteSpace: "nowrap" }}>
                 <span className="rank">{row.rank}</span>
+                <RankChange changes={changes} id={row.teamId} />
                 <ZoneMarker mark={zones.get(row.teamId)} labels={zoneLabels} />
               </td>
               <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
@@ -1193,7 +1231,7 @@ async function TeamStandingsTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </LiveRows>
     <ZoneLegend marks={zones} labels={zoneLabels} />
     <LeagueTableNotes notes={notes} title={tn("title")} text={(note: LeagueTableNote) => tn(note.key, note.params)} />
     </>

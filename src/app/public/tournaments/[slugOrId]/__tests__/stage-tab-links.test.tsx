@@ -18,7 +18,9 @@ import { describe, test, expect, vi, beforeAll, afterAll } from "vitest";
  * public standings / crosstable characterization tests.
  */
 
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: async () => "v1" }));
 vi.mock("@/components/survey/survey-card", () => ({ SurveyCard: () => null }));
+vi.mock("@/components/announcement/announcement-card", () => ({ AnnouncementCard: () => null }));
 vi.mock("@/lib/db", async () => ({
   db: (await import("@/test/report-page-harness")).fakeDb,
 }));

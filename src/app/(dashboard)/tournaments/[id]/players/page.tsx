@@ -1,3 +1,8 @@
+import { formatsOf } from "@/lib/rating-lists/formats-of";
+import { formatLists } from "@/lib/rating-lists/used-rating";
+import { LiveRefresher } from "@/components/standings/live-refresher";
+import { liveVersion } from "@/lib/standings/live-version";
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import { mainIdOf } from "@/lib/follow-up/links";
 import { MAIN_TOURNAMENT } from "@/lib/main-tournament/where";
 import type { Metadata } from "next";
@@ -5,6 +10,9 @@ import { isSeededByClubRating } from "@/lib/club-rating/seeding";
 import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { ByeBoard } from "@/components/byes/bye-board";
+import { offersByes } from "@/lib/byes/rules";
+import { loadByeBoard } from "@/lib/byes/store";
 import { PlayerTable } from "@/components/tournament/player-table";
 import { WamGroupDialog } from "@/components/tournament/wam-group-dialog";
 import { PlannedRoundsNote } from "@/components/tournament/planned-rounds-note";
@@ -117,6 +125,7 @@ export default async function PlayersPage({
   // mutating control for foreign arbiters (defense in depth — the APIs 403).
   const access = await getTournamentAccess(id);
   const readOnly = access?.readOnly ?? true;
+  const byes = readOnly || !offersByes(tournament) ? [] : await loadByeBoard(tournament);
 
   // The rows this viewer may see (a foreign arbiter loses email,
   // registeredBy, claimCode and staffRemark, as on the API), dates serialized
@@ -187,7 +196,9 @@ export default async function PlayersPage({
         {isSystem(tournament.type, "WAM") && !readOnly && (
           <WamGroupDialog tournamentId={tournament.id} playerCount={activeCount} started={tournament.status !== "SETUP"} prominent />
         )}
+        <LiveRefresher url={`/api/tournaments/${id}/live-version`} version={await liveVersion(id, LIVE_VIEW)} />
         <PlannedRoundsNote tournamentId={tournament.id} />
+        {byes.length > 0 && <ByeBoard tournamentId={tournament.id} rounds={tournament.rounds} byes={byes} />}
         <PlayerTable
           tournamentId={tournament.id}
           tournamentType={tournament.type}
@@ -207,8 +218,10 @@ export default async function PlayersPage({
           rrSortOrder={tournament.rrSortOrder}
           rrGrouped={(firstStage?._count.groups ?? 0) > 0}
           clubSeeded={clubSeeded}
+          orderAutomatic={tournament.sortStartRankAuto}
           hasRounds={hasRounds}
           fideRatingType={tournament.fideRatingType}
+          ratingLists={formatLists(formatsOf(tournament))}
           readOnly={readOnly}
           moveTargets={moveTargets}
           hasEvent={!!tournament.eventId}

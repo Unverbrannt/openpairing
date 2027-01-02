@@ -51,7 +51,7 @@ function statsText(tournaments: number, games: number, wins: number): string {
   const t = `${tournaments} ${tournaments === 1 ? "Turnier" : "Turniere"}`;
   const g = `${games} ${games === 1 ? "Partie" : "Partien"}`;
   const w = `${wins} ${wins === 1 ? "Sieg" : "Siege"}`;
-  return `${t} · ${g} · ${w}`;
+  return games === 0 ? t : `${t} · ${g} · ${w}`;
 }
 
 const SPARK = { width: 420, height: 90, padding: 6 } as const;

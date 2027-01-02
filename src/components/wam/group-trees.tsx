@@ -1,3 +1,4 @@
+import { visitorView } from "@/lib/broadcast/viewer";
 import { getTranslations } from "next-intl/server";
 import { BracketTree } from "@/components/knockout/bracket-tree";
 import { FinalPlaces } from "@/components/knockout/final-places";
@@ -11,7 +12,7 @@ import { loadGroupTrees } from "@/lib/wam/load-group-trees";
  * one. `group`: that group alone. Before the first round the pairings it will have.
  */
 export async function GroupTrees({ tournamentId, group }: { tournamentId: string; group: string | null }) {
-  const [{ trees, provisional }, tp, tf, t] = await Promise.all([loadGroupTrees(tournamentId), getTranslations("player"), getTranslations("followUp"), getTranslations("pairing")]);
+  const [{ trees, provisional }, tp, tf, t] = await Promise.all([visitorView(tournamentId).then((seen) => loadGroupTrees(tournamentId, seen)), getTranslations("player"), getTranslations("followUp"), getTranslations("pairing")]);
   const shown = trees.filter((tree) => group === null || tree.label === group);
   if (shown.length === 0) return <p style={{ color: "var(--bg-muted)" }}>{t("noPairings")}</p>;
   return (

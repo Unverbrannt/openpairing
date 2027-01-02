@@ -322,10 +322,10 @@ describe("getTournamentTabs", () => {
   });
 
   describe("tab count varies by config", () => {
-    it("SWISS with nothing optional has 14 tabs", () => {
+    it("SWISS with nothing optional has 15 tabs", () => {
       const tabs = getTournamentTabs(buildOptions());
       // overview, players, pairings, hall, standings, reports, broadcast, activity, stages, media, backups, settings
-      expect(tabs).toHaveLength(14);
+      expect(tabs).toHaveLength(15);
     });
 
     it("SWISS with canAccessConfig false has 10 tabs", () => {
@@ -334,14 +334,14 @@ describe("getTournamentTabs", () => {
       expect(tabs).toHaveLength(10);
     });
 
-    it("SWISS_TEAM with all options has 17 tabs", () => {
+    it("SWISS_TEAM with all options has 18 tabs", () => {
       const tabs = getTournamentTabs({
         tournamentType: "SWISS_TEAM",
         registrationOpen: true,
         checkInEnabled: true,
       });
       // overview, players, teams, pairings, hall, standings, reports, broadcast, registrations, checkIn, activity, media, backups, settings
-      expect(tabs).toHaveLength(17);
+      expect(tabs).toHaveLength(18);
     });
 
     it("SWISS_TEAM with all options but no config access has 13 tabs", () => {

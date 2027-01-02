@@ -3,7 +3,9 @@ import { getTranslations } from "next-intl/server";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { broadcastTestConnectionSchema } from "@/lib/validations/broadcast";
-import { testLiveChessConnection } from "@/lib/broadcast/livechess/supervisor";
+import { assertAllowedBroadcastUrl, BroadcastFetchError } from "@/lib/broadcast/fetch-pgn";
+import { parseLiveChessAddress } from "@/lib/broadcast/livechess/address";
+import { probeLiveChess } from "@/lib/broadcast/livechess/reader";
 import { authed, parseBody, route } from "@/lib/api/route";
 
 const TEST_RATE_LIMIT_MAX = 20;
@@ -11,7 +13,7 @@ const TEST_RATE_LIMIT_WINDOW_MS = 60_000;
 
 /**
  * One-shot LiveChess connection probe for the arbiter "test connection"
- * button. Opens a WebSocket to the venue address and reports reachability;
+ * button: reads the games once from the server and reports whether it worked;
  * ingests nothing.
  */
 type Params = { id: string };
@@ -44,7 +46,13 @@ export const POST = route<Params>(
       key: "validationFailed",
     });
 
-    const result = await testLiveChessConnection(url, { timeoutMs: 5_000 });
-    return NextResponse.json(result);
+    const address = parseLiveChessAddress(url)!;
+    try {
+      assertAllowedBroadcastUrl(address.base);
+    } catch (err) {
+      if (err instanceof BroadcastFetchError) return NextResponse.json({ ok: false, error: err.message });
+      throw err;
+    }
+    return NextResponse.json(await probeLiveChess(address));
   },
 );

@@ -28,6 +28,7 @@ vi.mock("@/lib/db", () => {
       create: vi.fn(),
     },
     broadcastGame: {
+      findFirst: vi.fn(async () => null),
       upsert: vi.fn(async () => {
         world.calls.push("broadcastGame.upsert");
         return {};
@@ -99,7 +100,7 @@ describe("playMove", () => {
     const update = tx.onlineGame.update.mock.calls[0][0];
     expect(update.data).toMatchObject({ moves: "e2e4", ply: 1, version: { increment: 1 } });
     const upsert = tx.broadcastGame.upsert.mock.calls[0][0];
-    expect(upsert.where).toEqual({ pairingId: "p1" });
+    expect(upsert.where).toEqual({ pairingId_gameNo: { pairingId: "p1", gameNo: 1 } });
     expect(upsert.update).toMatchObject({
       sourceId: "src-online",
       status: "LIVE",

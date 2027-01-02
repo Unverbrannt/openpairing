@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 
 vi.mock("@/lib/db", () => ({
   db: {
@@ -12,20 +12,29 @@ vi.mock("../fetch-pgn", async () => {
   return { ...actual, fetchPgn: vi.fn() };
 });
 
+// Who was seen when: seen.ts, its own tests.
+vi.mock("../seen", () => ({ sourceSeen: vi.fn(), markInterrupted: vi.fn(async () => 0) }));
 vi.mock("../ingest", () => ({
   ingestPgnText: vi.fn(),
 }));
 
-vi.mock("../livechess/supervisor", () => ({
-  reconcileLiveChessConnections: vi.fn(),
-  stopAllLiveChessConnections: vi.fn(),
+const liveChess = vi.hoisted(() => ({ read: vi.fn(), close: vi.fn(), opened: vi.fn() }));
+vi.mock("../livechess/reader", () => ({
+  platformLiveChess: {},
+  LiveChessReader: class {
+    constructor(address: { base: string }) {
+      liveChess.opened(address.base);
+    }
+    read = liveChess.read;
+    close = liveChess.close;
+  },
 }));
 
 import { db } from "@/lib/db";
 import { fetchPgn, BroadcastFetchError } from "../fetch-pgn";
 import { ingestPgnText } from "../ingest";
-import { reconcileLiveChessConnections } from "../livechess/supervisor";
-import { tick } from "../poller";
+import { stopBroadcastPoller, tick } from "../poller";
+import { sourceSeen } from "../seen";
 
 const mockFindMany = vi.mocked(db.broadcastSource.findMany);
 const mockUpdate = vi.mocked(db.broadcastSource.update);
@@ -33,7 +42,6 @@ const mockJobRunCreate = vi.mocked(db.jobRun.create);
 const mockJobRunUpdate = vi.mocked(db.jobRun.update);
 const mockFetchPgn = vi.mocked(fetchPgn);
 const mockIngest = vi.mocked(ingestPgnText);
-const mockReconcile = vi.mocked(reconcileLiveChessConnections);
 
 // Each test uses its own source id(s) so the module-level `activations` Map
 // (which persists across `it` blocks — there is no test hook to clear it,
@@ -42,6 +50,7 @@ const mockReconcile = vi.mocked(reconcileLiveChessConnections);
 let nextId = 0;
 function source(overrides: Partial<{
   id: string;
+  kind: string;
   url: string | null;
   pollSeconds: number;
   lastPolledAt: Date | null;
@@ -51,6 +60,7 @@ function source(overrides: Partial<{
   nextId += 1;
   return {
     id: `src-${nextId}`,
+    kind: "PGN_URL",
     url: "https://venue.example/games.pgn",
     pollSeconds: 5,
     lastPolledAt: null,
@@ -60,20 +70,65 @@ function source(overrides: Partial<{
   };
 }
 
+/** The tick after the interval of every source here has passed. */
+const later = async (ms = 6_000) => {
+  vi.setSystemTime(Date.now() + ms);
+  await tick();
+};
+afterAll(() => void vi.useRealTimers());
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  stopBroadcastPoller();
   vi.clearAllMocks();
   mockJobRunCreate.mockResolvedValue({ id: "run-1" } as never);
   mockJobRunUpdate.mockResolvedValue({} as never);
   mockUpdate.mockResolvedValue({} as never);
-  mockReconcile.mockResolvedValue(undefined);
 });
 
 describe("tick", () => {
-  it("does nothing when there are no ACTIVE PGN_URL sources, but still reconciles LiveChess", async () => {
+  it("does nothing when there are no ACTIVE PGN_URL sources", async () => {
     mockFindMany.mockResolvedValue([]);
     await tick();
     expect(mockFetchPgn).not.toHaveBeenCalled();
-    expect(mockReconcile).toHaveBeenCalledTimes(1);
+  });
+
+  describe("LiveChess", () => {
+    const answer = (pgn: string) => ({ tournaments: [], tournament: null, games: [{ name: "round-1/game-1.pgn", pgn }] });
+
+    it("leaves a LiveChess on the arbiter's own computer to their browser", async () => {
+      mockFindMany.mockResolvedValue([source({ kind: "LIVECHESS", url: "http://localhost:1982/liveviewer/index.html" })] as never);
+      await tick();
+      expect(liveChess.read).not.toHaveBeenCalled();
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it("reads one in the network over the same connection and ingests only what is new", async () => {
+      const s = source({ kind: "LIVECHESS", url: "192.168.1.50:1982" });
+      mockFindMany.mockResolvedValue([s] as never);
+      liveChess.read.mockResolvedValue(answer("1. e4 *"));
+      await tick();
+      await later();
+      expect(liveChess.opened).toHaveBeenCalledTimes(1);
+      expect(mockIngest).toHaveBeenCalledTimes(1);
+      liveChess.read.mockResolvedValue(answer("1. e4 e5 *"));
+      await later();
+      expect(mockIngest).toHaveBeenCalledTimes(2);
+
+      mockFindMany.mockResolvedValue([]);
+      await tick();
+      expect(liveChess.close).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the source active when LiveChess does not answer", async () => {
+      const s = source({ kind: "LIVECHESS", url: "192.168.1.51:1982" });
+      mockFindMany.mockResolvedValue([s] as never);
+      liveChess.read.mockRejectedValue(new Error("LiveChess not reachable"));
+      await tick();
+      const data = mockUpdate.mock.calls.at(-1)![0].data;
+      expect(data.lastError).toContain("LiveChess not reachable");
+      expect(data.status).toBeUndefined();
+    });
   });
 
   it("skips a source that is not due yet", async () => {
@@ -125,9 +180,7 @@ describe("tick", () => {
     mockFetchPgn.mockResolvedValue({ status: "not-modified" });
     await tick();
     expect(mockIngest).not.toHaveBeenCalled();
-    expect(mockUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: s.id }, data: expect.objectContaining({ lastError: null }) }),
-    );
+    expect(sourceSeen).toHaveBeenCalledWith(expect.objectContaining({ id: s.id }));
   });
 
   it("a source with no URL fails fast with INVALID_URL and is marked ERROR without ever calling fetchPgn", async () => {
@@ -179,7 +232,8 @@ describe("tick", () => {
     mockFindMany.mockResolvedValue([s] as never);
     mockFetchPgn.mockResolvedValue({ status: "not-modified" });
     await tick();
-    await tick();
+    await later();
+    expect(mockFetchPgn).toHaveBeenCalledTimes(2);
     expect(mockJobRunCreate).toHaveBeenCalledTimes(1);
   });
 
@@ -240,9 +294,47 @@ describe("tick", () => {
     const second = tick();
     await second; // must resolve immediately without a second findMany call
     expect(mockFindMany).toHaveBeenCalledTimes(1);
-    expect(mockReconcile).not.toHaveBeenCalled(); // first tick hasn't reached reconcile yet
     releaseFindMany([]);
     await first;
-    expect(mockReconcile).toHaveBeenCalledTimes(1);
+    expect(mockFindMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks twice a second at the shortest interval, never while the last question is open", async () => {
+    mockFindMany.mockResolvedValue([source({ pollSeconds: 0.5 })] as never);
+    let answer!: () => void;
+    mockFetchPgn.mockImplementationOnce(() => new Promise((resolve) => (answer = () => resolve({ status: "not-modified" }))));
+    const first = tick();
+    await vi.waitFor(() => expect(mockFetchPgn).toHaveBeenCalledTimes(1));
+    await later(5_000);
+    expect(mockFetchPgn).toHaveBeenCalledTimes(1);
+    answer();
+    await first;
+    mockFetchPgn.mockResolvedValue({ status: "not-modified" });
+    await later(500);
+    await later(500);
+    expect(mockFetchPgn).toHaveBeenCalledTimes(3);
+  });
+
+  it("asks less often after failures, and as set again after an answer", async () => {
+    mockFindMany.mockResolvedValue([source({ pollSeconds: 0.5 })] as never);
+    mockFetchPgn.mockRejectedValue(new BroadcastFetchError("NETWORK", "ECONNRESET"));
+    await tick();
+    await later(500);
+    expect(mockFetchPgn).toHaveBeenCalledTimes(1);
+    await later(1_500);
+    await later(2_000);
+    expect(mockFetchPgn).toHaveBeenCalledTimes(2);
+    mockFetchPgn.mockResolvedValue({ status: "not-modified" });
+    await later(2_000);
+    await later(500);
+    expect(mockFetchPgn).toHaveBeenCalledTimes(4);
+  });
+
+  it("does not compare the same file twice", async () => {
+    mockFindMany.mockResolvedValue([source()] as never);
+    mockFetchPgn.mockResolvedValue({ status: "ok", text: "1. e4 *", lastModified: null });
+    await tick();
+    await later();
+    expect(mockIngest).toHaveBeenCalledTimes(1);
   });
 });

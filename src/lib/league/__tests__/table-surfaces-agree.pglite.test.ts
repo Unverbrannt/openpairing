@@ -180,9 +180,10 @@ describe("a league round-robin division with a postponed match in round 1 and ro
       const dashboard = await calculateTeamStandings(tournamentId);
       // Round 1 is not counted at all: A has its draw and its win of round 3.
       expect(byTeam(dashboard.rows)[team.A.id]).toEqual([3, 3]);
+      // The table on show counts the results of a round under way (standings/table-state.ts).
       const kiosk = await getStandingsSnapshot(tournamentId);
       expect(kiosk.variant === "team" ? kiosk.round : null).toBe(3);
-      expect(kiosk.variant === "team" ? byTeam(kiosk.rows)[team.A.id] : null).toEqual([3, 3]);
+      expect(kiosk.variant === "team" ? byTeam(kiosk.rows)[team.A.id] : null).toEqual([5, 5]);
     } finally {
       await db.tournament.update({ where: { id: tournamentId }, data: { eventId } });
     }

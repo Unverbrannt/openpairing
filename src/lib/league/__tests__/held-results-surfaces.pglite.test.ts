@@ -199,17 +199,17 @@ describe("the public player page and its DWZ / Elo preview (loadPlayerDwzHistory
     expect(await dwzRounds(rrId, players.RA1)).toEqual([1, 2]);
   });
 
-  it("no extra query without an awaiting report: a non-league tournament reads the tournament row once, the public view as the dashboard", async () => {
+  it("no extra query without an awaiting report: a non-league tournament the public view reads the tournament row once more, for the broadcast delay", async () => {
     const spy = vi.spyOn(db.tournament, "findUnique");
     await loadPlayerDwzHistory(openId, players.OA1, { publicView: false });
     const dashboard = spy.mock.calls.length;
     spy.mockClear();
     await loadPlayerDwzHistory(openId, players.OA1, { publicView: true });
-    expect(spy.mock.calls.length).toBe(dashboard);
+    expect(spy.mock.calls.length).toBe(dashboard + 1);
     // The league division with an awaiting report reads its release flag once more.
     spy.mockClear();
     await loadPlayerDwzHistory(rrId, players.RA1, { publicView: true });
-    expect(spy.mock.calls.length).toBe(dashboard + 1);
+    expect(spy.mock.calls.length).toBe(dashboard + 2);
   });
 });
 

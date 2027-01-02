@@ -1,3 +1,4 @@
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import { NextResponse } from "next/server";
 import { requireTournamentReadAccess } from "@/lib/auth-helpers";
 import { authed, route } from "@/lib/api/route";
@@ -12,5 +13,5 @@ type Params = { id: string };
  */
 export const GET = route<Params>("GET /api/tournaments/[id]/snapshot/pairings", { ns: "common" }, async (_request, { id }) => {
   authed(await requireTournamentReadAccess(id));
-  return NextResponse.json(await getPairingsSnapshot(id), { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(await getPairingsSnapshot(id, undefined, { view: LIVE_VIEW }), { headers: { "Cache-Control": "no-store" } });
 });

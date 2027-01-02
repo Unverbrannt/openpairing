@@ -16,6 +16,17 @@
 </rect>
 </svg> <!-- -->hall.printStandings</a>
 </span>
+<button type="button" class="bg-btn ghost sm print:hidden" data-testid="livechess-players-button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-down" aria-hidden="true">
+<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z">
+</path>
+<path d="M14 2v5a1 1 0 0 0 1 1h5">
+</path>
+<path d="M12 18v-6">
+</path>
+<path d="m9 15 3 3 3-3">
+</path>
+</svg> <!-- -->pgnExport.playersButton</button>
 <a href="/tournaments/t1" class="bg-btn ghost sm print:hidden">standings.backToTournament</a>
 </div>
 <p class="mt-1 mb-3 flex items-start gap-1.5 text-[0.8125rem] leading-relaxed text-[var(--bg-muted)] max-w-prose print:hidden" data-testid="section-help">
@@ -29,6 +40,7 @@
 </svg>
 <span>arbiterHelp.standings.section</span>
 </p>
+<p data-testid="table-status" aria-live="polite" style="margin:0 0 12px;font-weight:600">standings.afterRound{&quot;round&quot;:2}</p>
 <div class="print:hidden">
 <div class="flex items-center gap-2 flex-wrap">
 <a href="/tournaments/t1/standings?round=1" class="inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium transition-colors border bg-background hover:bg-accent">common.round<!-- --> <!-- -->1</a>
@@ -46,7 +58,7 @@
 <tr class="border-b bg-muted/50">
 <th class="px-3 py-2 text-left font-medium">standings.rank</th>
 <th class="px-3 py-2 text-left font-medium">common.name</th>
-<th class="px-3 py-2 text-right font-medium">common.rating</th>
+<th class="px-3 py-2 text-right font-medium">tournament.ratingHeaderFide{&quot;fideType&quot;:&quot;NATIONAL&quot;}</th>
 <th class="px-3 py-2 text-right font-medium">common.score</th>
 <th class="px-3 py-2 text-right font-medium">
 <abbr title="tiebreak.labels.BUCHHOLZ" style="text-decoration:none">tiebreak.abbreviations.BUCHHOLZ</abbr>
@@ -57,8 +69,8 @@
 </tr>
 </thead>
 <tbody>
-<tr class="border-b">
-<td class="px-3 py-2">1</td>
+<tr data-live-row="p1" class="border-b">
+<td class="px-3 py-2 whitespace-nowrap">1</td>
 <td class="px-3 py-2 font-medium whitespace-nowrap">
 <a href="/tournaments/t1/players/p1" class="hover:underline">Alpha, Anna</a>
 </td>
@@ -67,8 +79,12 @@
 <td class="px-3 py-2 text-right">3.50</td>
 <td class="px-3 py-2 text-right">1.88</td>
 </tr>
-<tr class="border-b">
-<td class="px-3 py-2">2</td>
+<tr data-live-row="p3" class="border-b">
+<td class="px-3 py-2 whitespace-nowrap">2<span data-testid="rank-change" title="standings.placesUp{&quot;count&quot;:1}" style="margin-inline-start:6px;font-size:0.75rem;font-weight:600;white-space:nowrap;color:var(--bg-ok)">
+<span aria-hidden="true">▲<!-- --> <!-- -->1</span>
+<span class="sr-only">standings.placesUp{&quot;count&quot;:1}</span>
+</span>
+</td>
 <td class="px-3 py-2 font-medium whitespace-nowrap">
 <a href="/tournaments/t1/players/p3" class="hover:underline">Gamma, Gerd</a>
 </td>
@@ -77,8 +93,12 @@
 <td class="px-3 py-2 text-right">3.50</td>
 <td class="px-3 py-2 text-right">1.88</td>
 </tr>
-<tr class="border-b">
-<td class="px-3 py-2">3</td>
+<tr data-live-row="p4" class="border-b">
+<td class="px-3 py-2 whitespace-nowrap">3<span data-testid="rank-change" title="standings.placesUp{&quot;count&quot;:1}" style="margin-inline-start:6px;font-size:0.75rem;font-weight:600;white-space:nowrap;color:var(--bg-ok)">
+<span aria-hidden="true">▲<!-- --> <!-- -->1</span>
+<span class="sr-only">standings.placesUp{&quot;count&quot;:1}</span>
+</span>
+</td>
 <td class="px-3 py-2 font-medium whitespace-nowrap">
 <a href="/tournaments/t1/players/p4" class="hover:underline">Delta, Dora</a>
 </td>
@@ -87,8 +107,12 @@
 <td class="px-3 py-2 text-right">2.50</td>
 <td class="px-3 py-2 text-right">1.25</td>
 </tr>
-<tr class="border-b">
-<td class="px-3 py-2">4</td>
+<tr data-live-row="p5" class="border-b">
+<td class="px-3 py-2 whitespace-nowrap">4<span data-testid="rank-change" title="standings.placesUp{&quot;count&quot;:2}" style="margin-inline-start:6px;font-size:0.75rem;font-weight:600;white-space:nowrap;color:var(--bg-ok)">
+<span aria-hidden="true">▲<!-- --> <!-- -->2</span>
+<span class="sr-only">standings.placesUp{&quot;count&quot;:2}</span>
+</span>
+</td>
 <td class="px-3 py-2 font-medium whitespace-nowrap">
 <a href="/tournaments/t1/players/p5" class="hover:underline">Epsilon, Emil</a>
 </td>
@@ -97,8 +121,12 @@
 <td class="px-3 py-2 text-right">2.50</td>
 <td class="px-3 py-2 text-right">1.25</td>
 </tr>
-<tr class="border-b row-withdrawn">
-<td class="px-3 py-2">5</td>
+<tr data-live-row="p6" class="border-b row-withdrawn">
+<td class="px-3 py-2 whitespace-nowrap">5<span data-testid="rank-change" title="standings.placesDown{&quot;count&quot;:3}" style="margin-inline-start:6px;font-size:0.75rem;font-weight:600;white-space:nowrap;color:var(--bg-err)">
+<span aria-hidden="true">▼<!-- --> <!-- -->3</span>
+<span class="sr-only">standings.placesDown{&quot;count&quot;:3}</span>
+</span>
+</td>
 <td class="px-3 py-2 font-medium whitespace-nowrap">
 <a href="/tournaments/t1/players/p6" class="hover:underline">Zeta, Zoe</a>
 <span class="ml-2 text-xs text-muted-foreground">(<!-- -->standings.withdrawn<!-- -->)</span>
@@ -108,8 +136,12 @@
 <td class="px-3 py-2 text-right">2.50</td>
 <td class="px-3 py-2 text-right">1.25</td>
 </tr>
-<tr class="border-b">
-<td class="px-3 py-2">6</td>
+<tr data-live-row="p2" class="border-b">
+<td class="px-3 py-2 whitespace-nowrap">6<span data-testid="rank-change" title="standings.placesDown{&quot;count&quot;:1}" style="margin-inline-start:6px;font-size:0.75rem;font-weight:600;white-space:nowrap;color:var(--bg-err)">
+<span aria-hidden="true">▼<!-- --> <!-- -->1</span>
+<span class="sr-only">standings.placesDown{&quot;count&quot;:1}</span>
+</span>
+</td>
 <td class="px-3 py-2 font-medium whitespace-nowrap">
 <a href="/tournaments/t1/players/p2" class="hover:underline">Beta, Bernd</a>
 </td>

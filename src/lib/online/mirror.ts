@@ -4,6 +4,8 @@
 // with no code of their own.
 
 import type { Prisma } from "@/generated/prisma/client";
+import { endOf } from "@/lib/broadcast/outcome";
+import { keepStates } from "@/lib/broadcast/states";
 import { db } from "@/lib/db";
 import { resultTag } from "./outcome";
 import { buildPgn } from "./pgn";
@@ -82,10 +84,17 @@ function mirrorData(row: GameRow, sourceId: string, options: { lastMoveAt?: Date
  */
 export async function mirrorGame(tx: Tx, row: GameRow, options: { lastMoveAt?: Date } = {}): Promise<void> {
   const sourceId = await ensureOnlineSource(tx, row.tournamentId);
-  const data = mirrorData(row, sourceId, options);
+  const now = new Date();
+  const before = await tx.broadcastGame.findFirst({
+    where: row.pairingId ? { pairingId: row.pairingId, gameNo: 1 } : { boardPairingId: row.boardPairingId ?? "" },
+  });
+  const base = mirrorData(row, sourceId, options);
+  const data = { ...base, endedAt: endOf(base.status === "FINISHED", before?.endedAt, now), stateAt: now };
+  // What a delayed viewer is still shown (broadcast/states.ts).
+  if (before) await keepStates(tx, [before], now);
   if (row.pairingId) {
     await tx.broadcastGame.upsert({
-      where: { pairingId: row.pairingId },
+      where: { pairingId_gameNo: { pairingId: row.pairingId, gameNo: 1 } },
       create: { ...data, pairingId: row.pairingId },
       update: data,
     });
@@ -116,6 +125,8 @@ export async function rebuildOnlineMirror(tx: Tx, tournamentId: string): Promise
       ...mirrorData(row, sourceId),
       ...(row.pairingId ? { pairingId: row.pairingId } : { boardPairingId: row.boardPairingId }),
       lastMoveAt: row.finishedAt ?? row.startedAt,
+      endedAt: row.finishedAt,
+      stateAt: row.finishedAt ?? row.startedAt,
     })),
   });
   return rows.length;

@@ -14,6 +14,7 @@
  * Also `scoresBeforeForRound`, the points carried into the round that only
  * the round GET adds to this shape.
  */
+import { PAIRING_GAME_SELECT, pairingGame, pairingGameOf } from "@/lib/broadcast/phase";
 import { db } from "@/lib/db";
 import { isTeamTournament } from "@/lib/tournament-types";
 import { TEAM_MATCH_ORDER } from "@/lib/team/match-order";
@@ -29,10 +30,8 @@ const PLAYER_SELECT = {
  * online game's status: a started one locks its game in the pairing editors
  * (`isLockedGame`, src/lib/pairing/locked-games.ts).
  */
-const BROADCAST_GAME = {
-  broadcastGame: { select: { id: true, status: true } },
-  onlineGame: { select: { status: true } },
-} as const;
+const BROADCAST_GAME = { select: PAIRING_GAME_SELECT } as const;
+const ONLINE_GAME = { select: { status: true } } as const;
 
 const TEAM_ROSTER_SELECT = {
   select: {
@@ -57,6 +56,12 @@ export type LoadRoundOptions = {
   teamMatches: boolean;
 };
 
+/** Each board's broadcast game as the views show it. */
+function withGameMarks<M>(match: M): M {
+  const boards = (match as { boardPairings?: { broadcastGame: Parameters<typeof pairingGame>[0] | null }[] }).boardPairings;
+  return boards ? { ...match, boardPairings: boards.map((b) => ({ ...b, broadcastGame: b.broadcastGame && pairingGame(b.broadcastGame) })) } : match;
+}
+
 /** The round with its games (board order) and players; null when there is none. */
 export async function loadRound(tournamentId: string, roundNumber: number, options: LoadRoundOptions) {
   const tournament = options.teamMatches
@@ -66,7 +71,7 @@ export async function loadRound(tournamentId: string, roundNumber: number, optio
       })
     : null;
 
-  return db.round.findUnique({
+  const round = await db.round.findUnique({
     where: {
       tournamentId_roundNumber: { tournamentId, roundNumber },
     },
@@ -76,7 +81,9 @@ export async function loadRound(tournamentId: string, roundNumber: number, optio
         include: {
           whitePlayer: PLAYER_SELECT,
           blackPlayer: PLAYER_SELECT,
-          ...BROADCAST_GAME,
+          // An encounter can have one per game.
+          broadcastGames: BROADCAST_GAME,
+          onlineGame: ONLINE_GAME,
         },
       },
       ...(options.teamMatches
@@ -92,7 +99,8 @@ export async function loadRound(tournamentId: string, roundNumber: number, optio
                       include: {
                         whitePlayer: PLAYER_SELECT,
                         blackPlayer: PLAYER_SELECT,
-                        ...BROADCAST_GAME,
+                        broadcastGame: BROADCAST_GAME,
+                        onlineGame: ONLINE_GAME,
                       },
                     },
                   },
@@ -102,6 +110,15 @@ export async function loadRound(tournamentId: string, roundNumber: number, optio
         : {}),
     },
   });
+  return (
+    round && {
+      ...round,
+      pairings: round.pairings.map(({ broadcastGames, ...pairing }) => ({ ...pairing, broadcastGame: pairingGameOf(broadcastGames) })),
+      ...(round.teamPairings
+        ? { teamPairings: round.teamPairings.map(withGameMarks) }
+        : {}),
+    }
+  );
 }
 
 /**

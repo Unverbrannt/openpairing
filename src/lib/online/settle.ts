@@ -6,6 +6,7 @@
 // round lock — the same row, already held), then the pairing rows, then the
 // OnlineGame row (`settledAt`).
 
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { KO_GAMES_SELECT } from "@/lib/knockout/round-games";
 import type { GameResult } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -143,6 +144,7 @@ export async function settleGame(gameId: string): Promise<SettleOutcome> {
 
   await syncTournamentStatus(tournamentId);
   if (!team) await syncKoTiebreaks(tournamentId, round.roundNumber);
+  await broadcastFollowsResults(tournamentId, round.roundNumber);
   if (completed) fireNextRoundPaired(tournamentId, round.roundNumber);
   return { status: "written", completed };
 }

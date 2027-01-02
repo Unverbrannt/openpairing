@@ -14,6 +14,9 @@ vi.mock("@/lib/league/public-division-load", () => ({ loadPublicLeagueDivision: 
 vi.mock("@/lib/league/public-team-load", () => ({ loadPublicTeamPage: vi.fn() }));
 vi.mock("@/lib/league/match-card-load", () => ({ loadPublicMatchCard: vi.fn() }));
 vi.mock("@/lib/league/player-stats-load", () => ({ loadLeagueStatsInput: vi.fn(async () => ({ divisions: [], boards: [] })) }));
+vi.mock("@/lib/broadcast/viewer", () => ({ visitorView: vi.fn(async () => ({ cutoff: null })) }));
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: vi.fn(async () => "v1") }));
+vi.mock("@/lib/stats/tournament-load", () => ({ loadTournamentStats: vi.fn(async () => ({ total: 0, stats: [], rounds: [], games: [] })) }));
 vi.mock("@/lib/url/server-base-url", () => ({ getServerBaseUrl: () => "https://example.org" }));
 
 import { findElement, findElements, rendered, runPage } from "@/test/server-page";
@@ -25,6 +28,8 @@ import { LeagueChrome } from "@/components/league/public/league-chrome";
 import { DivisionTableView } from "@/components/league/public/division-table";
 import { MatchDaysView } from "@/components/league/public/match-days";
 import { MatchCardView } from "@/components/league/public/match-card-view";
+import { PublicTournamentChrome } from "@/components/public/public-tournament-chrome";
+import { StatsView } from "@/components/stats/stats-view";
 import { StatsTables } from "@/components/league/public/stats-tables";
 import { CalendarLinks, FixtureTable } from "@/components/league/match-facts/fixture-table";
 import DivisionPage from "../division/page";
@@ -49,13 +54,20 @@ describe("not a league division: every league page answers 404", () => {
   beforeEach(() => vi.mocked(loadPublicLeagueDivision).mockResolvedValue(null));
   it.each([
     ["division", () => DivisionPage(params({ slugOrId: "x" }))],
-    ["statistics", () => StatisticsPage(params({ slugOrId: "x" }))],
     ["team", () => TeamPage(params({ slugOrId: "x", teamId: "a" }))],
     ["match card", () => MatchPage(params({ slugOrId: "x", matchId: "m" }))],
   ])("%s", async (_name, page) => {
     expect(await runPage(page)).toEqual({ notFound: true });
     expect(loadDivisionView).not.toHaveBeenCalled();
   });
+});
+
+it("statistics: every tournament has the page, a division its player tables too", async () => {
+  vi.mocked(loadPublicLeagueDivision).mockResolvedValue(null);
+  const tree = rendered(await runPage(() => StatisticsPage(params({ slugOrId: "x" }))));
+  expect(findElement(tree, PublicTournamentChrome).props.activeTab).toBe("statistics");
+  expect(findElements(tree, StatsTables)).toHaveLength(0);
+  expect(findElements(tree, StatsView)).toHaveLength(1);
 });
 
 describe("a league division", () => {

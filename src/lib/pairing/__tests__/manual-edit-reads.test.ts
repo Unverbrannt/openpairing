@@ -1,3 +1,4 @@
+import { PAIRING_GAME_SELECT } from "@/lib/broadcast/phase";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({
@@ -139,15 +140,15 @@ describe("wamCrossGroupBlock", () => {
 
 describe("loadRoundWithPairings", () => {
   test("reads the round by number with its pairings on board order", async () => {
-    roundFindUnique.mockResolvedValue({ id: "r" } as never);
-    expect(await loadRoundWithPairings("t1", 4)).toEqual({ id: "r" });
+    roundFindUnique.mockResolvedValue({ id: "r", pairings: [] } as never);
+    expect(await loadRoundWithPairings("t1", 4)).toEqual({ id: "r", pairings: [] });
     const args = roundFindUnique.mock.calls[0][0] as { where: unknown; include: { pairings: { orderBy: unknown } } };
     expect(args.where).toEqual({ tournamentId_roundNumber: { tournamentId: "t1", roundNumber: 4 } });
     expect(args.include.pairings.orderBy).toEqual([{ boardNumber: "asc" }, { koMatchNumber: "asc" }]);
   });
 
   test("the include: both players, the matched broadcast game and the online game of each game, no team matches", async () => {
-    roundFindUnique.mockResolvedValue({ id: "r" } as never);
+    roundFindUnique.mockResolvedValue({ id: "r", pairings: [] } as never);
     await loadRoundWithPairings("t1", 4);
     const player = {
       select: { id: true, name: true, ratingNational: true, ratingInternational: true, startingRank: true },
@@ -158,7 +159,7 @@ describe("loadRoundWithPairings", () => {
         include: {
           whitePlayer: player,
           blackPlayer: player,
-          broadcastGame: { select: { id: true, status: true } },
+          broadcastGames: { select: PAIRING_GAME_SELECT },
           onlineGame: { select: { status: true } },
         },
       },

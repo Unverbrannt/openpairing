@@ -13,13 +13,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { SectionHelp } from "@/components/ui/section-help";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -29,49 +22,28 @@ import {
 import {
   broadcastSourceFormDefaults,
   broadcastSourceFormSchema,
+  BROADCAST_FOLDER_SECONDS_DEFAULT,
   BROADCAST_POLL_SECONDS_MAX,
-  BROADCAST_POLL_SECONDS_MIN,
   BROADCAST_UPLOAD_MAX_BYTES,
   type BroadcastSourceFormValues,
 } from "@/lib/validations/broadcast";
 import { apiFetch } from "@/lib/client/api-fetch";
+import { looksLikeLiveChess } from "@/lib/broadcast/livechess/address";
+import { POLL_SECONDS_MIN } from "@/lib/broadcast/backoff";
+import { linkOfRow } from "@/lib/broadcast/linked";
+import type { GameRow, MatchTarget, SourceRow } from "./broadcast/broadcast-rows";
+import { deleteRecord } from "./broadcast/folder-access";
+import { isReadHere } from "./broadcast/folder-runner";
+import { FolderRow } from "./broadcast/folder-row";
+import { FolderSetup } from "./broadcast/folder-setup";
+import { boardsOf, BroadcastSettingsPanel } from "./broadcast/settings-panel";
+import { GamesPanel, MatchDialog } from "./broadcast/games-panel";
 
-export interface MatchTarget {
-  id: string;
-  kind: "pairing" | "boardPairing";
-  label: string;
-}
+export type { MatchTarget };
 
 interface RoundOption {
   id: string;
   roundNumber: number;
-}
-
-interface SourceRow {
-  id: string;
-  kind: "PGN_URL" | "PGN_UPLOAD" | "LIVECHESS";
-  status: "ACTIVE" | "PAUSED" | "ERROR";
-  url: string | null;
-  pollSeconds: number;
-  suggestResults: boolean;
-  lastPolledAt: string | null;
-  lastError: string | null;
-  roundId: string | null;
-}
-
-interface GameRow {
-  id: string;
-  status: "LIVE" | "FINISHED" | "UNMATCHED";
-  moveCount: number;
-  resultTag: string | null;
-  venueBoard: number | null;
-  lastError: string | null;
-  roundId: string;
-  roundNumber: number;
-  pairingId: string | null;
-  boardPairingId: string | null;
-  whiteName: string | null;
-  blackName: string | null;
 }
 
 interface BroadcastTabProps {
@@ -80,6 +52,7 @@ interface BroadcastTabProps {
   matchTargets: Record<string, MatchTarget[]>;
 }
 
+const REFRESH_MS = 4_000;
 const WHOLE_TOURNAMENT = "__all__";
 
 /** test-connection answer; `null` when the server sent a JSON null. */
@@ -139,15 +112,25 @@ export function BroadcastTab({ tournamentId, rounds, matchTargets }: BroadcastTa
 
   useEffect(() => {
     let cancelled = false;
-    fetchBroadcastSnapshot(base)
-      .then((next) => {
+    let timer: ReturnType<typeof setTimeout>;
+    const read = async () => {
+      try {
+        const next = await fetchBroadcastSnapshot(base);
         if (!cancelled) applyBroadcast(next);
-      })
-      .finally(() => {
-        if (!cancelled) setRefreshing(false);
-      });
+      } catch {
+        // The next read shows it.
+      } finally {
+        if (!cancelled) {
+          setRefreshing(false);
+          // The states of the boards follow by themselves.
+          timer = setTimeout(() => void (document.hidden ? (timer = setTimeout(read, REFRESH_MS)) : read()), REFRESH_MS);
+        }
+      }
+    };
+    void read();
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [base, applyBroadcast]);
 
@@ -174,12 +157,14 @@ export function BroadcastTab({ tournamentId, rounds, matchTargets }: BroadcastTa
         <SectionHelp text={th("broadcast.section")} />
       </div>
 
-      <SourcesPanel base={base} rounds={rounds} sources={sources} onChanged={refetch} t={t} />
+      <SourcesPanel tournamentId={tournamentId} base={base} rounds={rounds} sources={sources} games={games ?? []} onChanged={refetch} t={t} />
       <UploadPanel base={base} onChanged={refetch} t={t} />
+      <BroadcastSettingsPanel tournamentId={tournamentId} boards={boardsOf(matchTargets, rounds)} onChanged={refetch} />
       <GamesPanel
+        tournamentId={tournamentId}
         games={games}
         onMatch={(game) => setMatchingGame(game)}
-        t={t}
+        onChanged={refetch}
       />
 
       <MatchDialog
@@ -187,15 +172,10 @@ export function BroadcastTab({ tournamentId, rounds, matchTargets }: BroadcastTa
         game={matchingGame}
         targets={matchingGame ? matchTargets[matchingGame.roundId] ?? [] : []}
         linkedTargetIds={
-          new Set(
-            (games ?? []).flatMap((g) =>
-              [g.pairingId, g.boardPairingId].filter((x): x is string => x !== null),
-            ),
-          )
+          new Set((games ?? []).map(linkOfRow).filter((x): x is string => x !== null))
         }
         onClose={() => setMatchingGame(null)}
         onChanged={refetch}
-        t={t}
       />
     </div>
   );
@@ -206,15 +186,19 @@ type T = ReturnType<typeof useTranslations<"broadcast">>;
 // --- Sources -----------------------------------------------------------------
 
 function SourcesPanel({
+  tournamentId,
   base,
   rounds,
   sources,
+  games,
   onChanged,
   t,
 }: {
+  tournamentId: string;
   base: string;
   rounds: RoundOption[];
   sources: SourceRow[] | null;
+  games: GameRow[];
   onChanged: () => Promise<void>;
   t: T;
 }) {
@@ -237,6 +221,9 @@ function SourcesPanel({
   const kind = watch("kind");
   const url = watch("url");
   const isLiveChess = kind === "LIVECHESS";
+  const isFolder = kind === "LOCAL_FOLDER";
+  /** Read by this browser: looked at first, then started. */
+  const readHere = isReadHere({ kind, url });
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitting(true);
@@ -247,7 +234,6 @@ function SourcesPanel({
         body: {
           kind: values.kind,
           url: values.url,
-          // pollSeconds is meaningless for the WS source; send the default.
           pollSeconds: values.pollSeconds,
           roundId: values.roundId || null,
           boardMapping: values.offset !== 0 ? { offset: values.offset } : null,
@@ -305,6 +291,11 @@ function SourcesPanel({
     await onChanged();
   };
 
+  const chooseKind = (next: BroadcastSourceFormValues["kind"]) => {
+    setValue("kind", next);
+    setValue("pollSeconds", next !== "PGN_URL" ? BROADCAST_FOLDER_SECONDS_DEFAULT : broadcastSourceFormDefaults.pollSeconds);
+  };
+
   const deleteSource = async (sourceId: string) => {
     const res = await apiFetch(`${base}/sources/${sourceId}`, {
       method: "DELETE",
@@ -315,6 +306,7 @@ function SourcesPanel({
       toast.error(res.error ?? t("sourceDeleteFailed"));
       return;
     }
+    await deleteRecord(sourceId);
     toast.success(t("sourceDeleted"));
     await onChanged();
   };
@@ -352,19 +344,20 @@ function SourcesPanel({
                     })
                   : t("wholeTournament")}
               </span>
-              {source.kind === "PGN_URL" && (
+              {source.kind !== "PGN_UPLOAD" && (
                 <span className="text-[color:var(--bg-muted)]">
                   {t("pollEvery", { seconds: source.pollSeconds })}
                 </span>
               )}
               {source.suggestResults && <Badge variant="secondary">{t("suggestResultsBadge")}</Badge>}
+              {source.status === "ACTIVE" && source.interruptedAt && <Badge variant="destructive">{t("connectionLost")}</Badge>}
               {source.lastError && (
                 <span role="status" className="basis-full text-destructive">
                   {t("lastError")}: {source.lastError}
                 </span>
               )}
               <span className="ml-auto flex gap-1">
-                {source.kind === "PGN_URL" &&
+                {source.kind !== "PGN_UPLOAD" &&
                   (source.status === "ACTIVE" ? (
                     <Button
                       variant="outline"
@@ -395,20 +388,22 @@ function SourcesPanel({
                   <Trash2 aria-hidden className="h-4 w-4" />
                 </Button>
               </span>
+              {isReadHere(source) && <FolderRow tournamentId={tournamentId} source={source} games={games} onSent={onChanged} />}
             </li>
           ))}
         </ul>
       )}
 
       <form onSubmit={onSubmit} className="space-y-3 rounded-md border p-4" noValidate>
-        <h4 className="text-sm font-semibold">{t("addSourceHeading")}</h4>
-        <p className="text-xs text-[color:var(--bg-muted)]">{t("addSourceHint")}</p>
+        <h4 className="text-sm font-semibold">{kind === "PGN_URL" ? t("addSourceHeading") : `${t("addSource")}: ${t(`kind_${kind}`)}`}</h4>
+        {kind === "PGN_URL" && <p className="text-xs text-[color:var(--bg-muted)]">{t("addSourceHint")}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor="broadcast-kind">{t("fieldKind")}</Label>
             <Select
+              items={{ PGN_URL: t("kind_PGN_URL"), LIVECHESS: t("kind_LIVECHESS"), LOCAL_FOLDER: t("kind_LOCAL_FOLDER") }}
               value={kind}
-              onValueChange={(v) => v && setValue("kind", v as BroadcastSourceFormValues["kind"])}
+              onValueChange={(v) => v && chooseKind(v as BroadcastSourceFormValues["kind"])}
             >
               <SelectTrigger id="broadcast-kind">
                 <SelectValue />
@@ -416,19 +411,20 @@ function SourcesPanel({
               <SelectContent>
                 <SelectItem value="PGN_URL">{t("kind_PGN_URL")}</SelectItem>
                 <SelectItem value="LIVECHESS">{t("kind_LIVECHESS")}</SelectItem>
+                <SelectItem value="LOCAL_FOLDER">{t("kind_LOCAL_FOLDER")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1 sm:col-span-2">
+          {!isFolder && <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="broadcast-url">{isLiveChess ? t("fieldHost") : t("fieldUrl")}</Label>
             <div className="flex gap-2">
               <Input
                 id="broadcast-url"
-                placeholder={isLiveChess ? "192.168.1.50:1982" : "https://…/games.pgn"}
+                placeholder={isLiveChess ? "http://localhost:1982/liveviewer/index.html" : "https://…/games.pgn"}
                 aria-invalid={!!errors.url}
-                {...register("url")}
+                {...register("url", { onChange: (e) => void (kind === "PGN_URL" && looksLikeLiveChess(e.target.value) && chooseKind("LIVECHESS")) })}
               />
-              {isLiveChess && (
+              {isLiveChess && !readHere && (
                 <Button
                   type="button"
                   variant="outline"
@@ -448,31 +444,32 @@ function SourcesPanel({
             <p className="text-xs text-[color:var(--bg-muted)]">
               {isLiveChess ? t("fieldHostHelp") : t("fieldUrlHelp")}
             </p>
+          </div>}
+          <div className="space-y-1">
+            <Label htmlFor="broadcast-poll">{t("fieldPollSeconds")}</Label>
+            <Input
+              id="broadcast-poll"
+              type="number"
+              min={0}
+              step={0.5}
+              max={BROADCAST_POLL_SECONDS_MAX}
+              aria-invalid={!!errors.pollSeconds}
+              {...register("pollSeconds", { valueAsNumber: true })}
+            />
+            {errors.pollSeconds && (
+              <p role="alert" className="text-xs text-destructive">
+                {t("fieldPollSecondsInvalid", {
+                  min: POLL_SECONDS_MIN,
+                  max: BROADCAST_POLL_SECONDS_MAX,
+                })}
+              </p>
+            )}
+            <p className="text-xs text-[color:var(--bg-muted)]">{t("fieldPollSecondsHelp", { min: POLL_SECONDS_MIN })}</p>
           </div>
-          {!isLiveChess && (
-            <div className="space-y-1">
-              <Label htmlFor="broadcast-poll">{t("fieldPollSeconds")}</Label>
-              <Input
-                id="broadcast-poll"
-                type="number"
-                min={BROADCAST_POLL_SECONDS_MIN}
-                max={BROADCAST_POLL_SECONDS_MAX}
-                aria-invalid={!!errors.pollSeconds}
-                {...register("pollSeconds", { valueAsNumber: true })}
-              />
-              {errors.pollSeconds && (
-                <p role="alert" className="text-xs text-destructive">
-                  {t("fieldPollSecondsInvalid", {
-                    min: BROADCAST_POLL_SECONDS_MIN,
-                    max: BROADCAST_POLL_SECONDS_MAX,
-                  })}
-                </p>
-              )}
-            </div>
-          )}
           <div className="space-y-1">
             <Label htmlFor="broadcast-round">{t("fieldRound")}</Label>
             <Select
+              items={{ [WHOLE_TOURNAMENT]: t("wholeTournament"), ...Object.fromEntries(rounds.map((r) => [r.id, t("roundScope", { round: r.roundNumber })])) }}
               value={roundId === "" ? WHOLE_TOURNAMENT : roundId}
               onValueChange={(v) => setValue("roundId", !v || v === WHOLE_TOURNAMENT ? "" : v)}
             >
@@ -500,7 +497,7 @@ function SourcesPanel({
             />
             <p className="text-xs text-[color:var(--bg-muted)]">{t("fieldOffsetHelp")}</p>
           </div>
-          <div className="flex items-center gap-2">
+          {!readHere && <div className="flex items-center gap-2">
             <Checkbox
               id="broadcast-suggest"
               checked={suggestResults}
@@ -509,13 +506,30 @@ function SourcesPanel({
             <Label htmlFor="broadcast-suggest" className="font-normal">
               {t("fieldSuggestResults")}
             </Label>
-          </div>
+          </div>}
         </div>
-        <p className="text-xs text-[color:var(--bg-muted)]">{t("fieldSuggestResultsHelp")}</p>
-        <Button type="submit" disabled={submitting}>
-          {submitting && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-          {t("addSource")}
-        </Button>
+        {readHere ? (
+          <FolderSetup
+            key={kind}
+            liveUrl={isFolder ? null : url}
+            tournamentId={tournamentId}
+            roundId={roundId || null}
+            offset={watch("offset")}
+            pollSeconds={watch("pollSeconds")}
+            onCreated={async () => {
+              reset(broadcastSourceFormDefaults);
+              await onChanged();
+            }}
+          />
+        ) : (
+          <>
+            <p className="text-xs text-[color:var(--bg-muted)]">{t("fieldSuggestResultsHelp")}</p>
+            <Button type="submit" disabled={submitting}>
+              {submitting && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
+              {t("addSource")}
+            </Button>
+          </>
+        )}
       </form>
     </section>
   );
@@ -601,203 +615,5 @@ function UploadPanel({
         )}
       </div>
     </section>
-  );
-}
-
-// --- Games -------------------------------------------------------------------
-
-function GamesPanel({
-  games,
-  onMatch,
-  t,
-}: {
-  games: GameRow[] | null;
-  onMatch: (game: GameRow) => void;
-  t: T;
-}) {
-  if (games === null) {
-    return <p className="text-sm text-[color:var(--bg-muted)]">{t("loading")}</p>;
-  }
-
-  // UNMATCHED first, then by round + venue board.
-  const sorted = [...games].sort((a, b) => {
-    const ua = a.status === "UNMATCHED" ? 0 : 1;
-    const ub = b.status === "UNMATCHED" ? 0 : 1;
-    if (ua !== ub) return ua - ub;
-    if (a.roundNumber !== b.roundNumber) return a.roundNumber - b.roundNumber;
-    return (a.venueBoard ?? 0) - (b.venueBoard ?? 0);
-  });
-
-  return (
-    <section aria-labelledby="broadcast-games-heading" className="space-y-2">
-      <h3 id="broadcast-games-heading" className="text-base font-semibold">
-        {t("gamesHeading")}{" "}
-        <span className="text-sm font-normal text-[color:var(--bg-muted)]">
-          {t("gamesCount", { count: games.length })}
-        </span>
-      </h3>
-
-      {games.length === 0 ? (
-        <div className="bg-empty">
-          <h3>{t("noGames")}</h3>
-          <p>{t("noGamesHint")}</p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm" data-testid="broadcast-games-table">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase text-[color:var(--bg-muted)]">
-                <th scope="col" className="py-2 pr-2">{t("colRound")}</th>
-                <th scope="col" className="py-2 pr-2">{t("colBoard")}</th>
-                <th scope="col" className="py-2 pr-2">{t("colGame")}</th>
-                <th scope="col" className="py-2 pr-2">{t("colMoves")}</th>
-                <th scope="col" className="py-2 pr-2">{t("colStatus")}</th>
-                <th scope="col" className="py-2">{t("colActions")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((game) => (
-                <tr key={game.id} className="border-b align-top">
-                  <td className="py-2 pr-2">{game.roundNumber}</td>
-                  <td className="py-2 pr-2">{game.venueBoard ?? "—"}</td>
-                  <td className="py-2 pr-2">
-                    {game.whiteName ?? "?"} – {game.blackName ?? "?"}
-                    {game.resultTag && <span className="ml-1 font-medium">{game.resultTag}</span>}
-                    {game.lastError && (
-                      <p className="text-xs text-destructive">{game.lastError}</p>
-                    )}
-                  </td>
-                  <td className="py-2 pr-2">{game.moveCount}</td>
-                  <td className="py-2 pr-2">
-                    <GameStatusBadge status={game.status} t={t} />
-                  </td>
-                  <td className="py-2">
-                    <Button variant="outline" size="sm" onClick={() => onMatch(game)}>
-                      {game.status === "UNMATCHED" ? t("matchAction") : t("rematchAction")}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function GameStatusBadge({ status, t }: { status: GameRow["status"]; t: T }) {
-  const variant =
-    status === "UNMATCHED"
-      ? ("destructive" as const)
-      : status === "LIVE"
-        ? ("default" as const)
-        : ("secondary" as const);
-  return <Badge variant={variant}>{t(`gameStatus_${status}`)}</Badge>;
-}
-
-// --- Manual match dialog -------------------------------------------------------
-
-function MatchDialog({
-  base,
-  game,
-  targets,
-  linkedTargetIds,
-  onClose,
-  onChanged,
-  t,
-}: {
-  base: string;
-  game: GameRow | null;
-  targets: MatchTarget[];
-  linkedTargetIds: Set<string>;
-  onClose: () => void;
-  onChanged: () => Promise<void>;
-  t: T;
-}) {
-  const [selected, setSelected] = useState<string>(
-    () => game?.pairingId ?? game?.boardPairingId ?? "",
-  );
-  const [saving, setSaving] = useState(false);
-
-  // Preselect the game's current link whenever a different game is opened
-  // (adjusting state during render instead of a prop-mirroring effect).
-  const [prevGame, setPrevGame] = useState(game);
-  if (game !== prevGame) {
-    setPrevGame(game);
-    setSelected(game?.pairingId ?? game?.boardPairingId ?? "");
-  }
-
-  const currentLink = game?.pairingId ?? game?.boardPairingId ?? null;
-  const available = targets.filter((tg) => tg.id === currentLink || !linkedTargetIds.has(tg.id));
-
-  const submit = async (clear: boolean) => {
-    if (!game) return;
-    const target = clear ? null : targets.find((tg) => tg.id === selected) ?? null;
-    if (!clear && !target) return;
-    setSaving(true);
-    try {
-      const res = await apiFetch(`${base}/games/${game.id}/match`, {
-        method: "POST",
-        body: {
-          pairingId: target?.kind === "pairing" ? target.id : null,
-          boardPairingId: target?.kind === "boardPairing" ? target.id : null,
-        },
-        parse: "none",
-        errorBody: "lenient",
-      });
-      if (!res.ok) {
-        toast.error(res.error ?? t("matchFailed"));
-        return;
-      }
-      toast.success(clear ? t("matchCleared") : t("matchSaved"));
-      onClose();
-      await onChanged();
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open={game !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("matchDialogTitle")}</DialogTitle>
-          <DialogDescription>
-            {game ? `${game.whiteName ?? "?"} – ${game.blackName ?? "?"}` : ""}
-          </DialogDescription>
-        </DialogHeader>
-        {available.length === 0 ? (
-          <p className="text-sm text-[color:var(--bg-muted)]">{t("matchNoTargets")}</p>
-        ) : (
-          <div className="space-y-1">
-            <Label htmlFor="broadcast-match-target">{t("matchTarget")}</Label>
-            <Select value={selected} onValueChange={(v) => setSelected(v ?? "")}>
-              <SelectTrigger id="broadcast-match-target">
-                <SelectValue placeholder={t("matchTargetPlaceholder")} />
-              </SelectTrigger>
-              <SelectContent>
-                {available.map((target) => (
-                  <SelectItem key={target.id} value={target.id}>
-                    {target.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        <div className="flex justify-end gap-2">
-          {currentLink && (
-            <Button variant="outline" disabled={saving} onClick={() => void submit(true)}>
-              {t("matchClear")}
-            </Button>
-          )}
-          <Button disabled={saving || !selected} onClick={() => void submit(false)}>
-            {saving && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-            {t("matchSave")}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }

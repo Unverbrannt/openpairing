@@ -1,6 +1,7 @@
 /** The printed tables from the loaded data: columns and cells as text. Pure. */
+import { FIDE_LIST_NAME } from "@/lib/rating-lists/used-rating";
 import type { PrintStandings } from "@/lib/hall/load-print";
-import { byBoard, byName, type PrintPairingGroup } from "@/lib/hall/print-pairings";
+import { byBoard, byName, type PrintBye, type PrintPairingGroup } from "@/lib/hall/print-pairings";
 import { formatScore, formatTiebreak } from "@/lib/reports/format";
 import type { PrintColumn, PrintTableData } from "./print-sheets";
 
@@ -13,6 +14,7 @@ export interface PairingLabels {
   points: string;
   result: string;
   bye: string;
+  byeOf?: (bye: PrintBye) => string;
   name: string;
   colour: string;
   opponent: string;
@@ -32,7 +34,7 @@ export function pairingTables(groups: readonly PrintPairingGroup[], sort: "board
           const cell = (n: number | null | undefined) => (hasPoints ? [score(n)] : []);
           return p.opponent
             ? [p.name, ...cell(p.points), String(p.board), p.colour === "WHITE" ? l.white : l.black, p.opponent.name, ...cell(p.opponent.points)]
-            : [p.name, ...cell(p.points), "–", "–", l.bye, ...cell(null)];
+            : [p.name, ...cell(p.points), "–", "–", (p.bye && l.byeOf?.(p.bye)) ?? l.bye, ...cell(null)];
         }),
       },
     ];
@@ -44,7 +46,7 @@ export function pairingTables(groups: readonly PrintPairingGroup[], sort: "board
       const cell = (n: number | null | undefined) => (hasPoints ? [score(n)] : []);
       return p.black
         ? [String(p.board), p.white.name, ...cell(p.white.points), "", p.black.name, ...cell(p.black.points)]
-        : ["–", p.white.name, ...cell(p.white.points), "–", l.bye, ...cell(null)];
+        : ["–", p.white.name, ...cell(p.white.points), "–", (p.bye && l.byeOf?.(p.bye)) ?? l.bye, ...cell(null)];
     }),
   }));
 }
@@ -53,7 +55,7 @@ export interface StandingsLabels {
   rank: string;
   name: string;
   club: string;
-  elo: string;
+  /** What the rating column holds: "FIDE Rapid". */
   rating: string;
   averageRating: string;
   points: string;
@@ -68,14 +70,14 @@ export function standingsTables(data: PrintStandings, l: StandingsLabels): Print
   return data.tables.map((t) => {
     const pointLabels = data.kind === "individual" ? [l.points] : data.kind === "team" ? [l.matchPoints, l.gamePoints] : [];
     const hasRating = data.kind !== "rank";
-    const ratingLabel = data.kind === "team" ? l.averageRating : data.ratingIsElo ? l.elo : l.rating;
+    const ratingLabels = data.ratingLists.length > 0 ? data.ratingLists.map((list) => FIDE_LIST_NAME[list]) : [data.kind === "team" ? l.averageRating : l.rating];
     return {
       title: t.name === null ? null : data.wam ? l.group(t.name) : t.name,
       columns: [
         { label: l.rank, width: 12, align: "center", bold: true },
         { label: l.name, bold: true },
         ...(hasClub ? [{ label: l.club }] : []),
-        ...(hasRating ? [{ label: ratingLabel, width: 14, align: "end" as const }] : []),
+        ...(hasRating ? ratingLabels.map((label) => ({ label, width: 19, align: "end" as const })) : []),
         ...pointLabels.map((label) => ({ label, width: 15, align: "end" as const, bold: true })),
         ...t.tiebreaks.map((label) => ({ label, width: t.tiebreaks.length > 4 ? 13.5 : 16, align: "end" as const })),
       ],
@@ -83,7 +85,7 @@ export function standingsTables(data: PrintStandings, l: StandingsLabels): Print
         String(r.rank),
         r.withdrawn ? `${r.name} (${l.withdrawn})` : r.name,
         ...(hasClub ? [r.club ?? ""] : []),
-        ...(hasRating ? [r.rating ? String(r.rating) : "–"] : []),
+        ...(hasRating ? r.ratings : []),
         ...r.points.map(score),
         ...r.tiebreaks.map(formatTiebreak),
       ]),

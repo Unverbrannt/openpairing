@@ -1,9 +1,9 @@
 <div data-stub="public-chrome">{&quot;activeTab&quot;:&quot;standings&quot;,&quot;basePath&quot;:&quot;/public/tournaments/char-open&quot;,&quot;currentRound&quot;:3,&quot;event&quot;:null,&quot;hasBroadcastGames&quot;:false,&quot;playerCount&quot;:5,&quot;roundsPlayed&quot;:2,&quot;tournament&quot;:&quot;t1&quot;}</div>
 <div class="mx-auto max-w-6xl" style="padding:24px 32px">
 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-<h2 class="bg-h2">standings.standings<!-- --> <span class="count">standings.standingsFooter{&quot;completed&quot;:2,&quot;round&quot;:2,&quot;total&quot;:5}</span>
-</h2>
+<h2 class="bg-h2">standings.standings</h2>
 </div>
+<p data-testid="table-status" aria-live="polite" style="margin:0 0 12px;font-weight:600">standings.afterRound{&quot;round&quot;:2}</p>
 <div style="display:flex;flex-direction:column;gap:24px">
 <div class="flex flex-wrap items-center gap-2 print:hidden" style="margin-bottom:14px" data-testid="wam-group-bar">
 <label class="flex items-center gap-2 text-sm font-medium">player.group<select class="bg-select" data-testid="wam-group-select">
@@ -21,7 +21,7 @@
 <tr>
 <th class="rank">standings.rank</th>
 <th>common.name</th>
-<th class="right">tournament.ratingHeaderFide{&quot;fideType&quot;:&quot;FIDE_STANDARD&quot;}</th>
+<th class="right">tournament.ratingHeaderFide{&quot;fideType&quot;:&quot;NATIONAL&quot;}</th>
 <th class="right">common.score</th>
 <th class="right">
 <abbr title="tiebreak.labels.BUCHHOLZ" style="text-decoration:none">tiebreak.abbreviations.BUCHHOLZ</abbr>
@@ -32,8 +32,8 @@
 </tr>
 </thead>
 <tbody>
-<tr class="lead">
-<td class="num">
+<tr data-live-row="p1" class="lead">
+<td class="num" style="white-space:nowrap">
 <span class="rank">1</span>
 </td>
 <td style="font-weight:500;white-space:nowrap">
@@ -44,8 +44,8 @@
 <td class="num right">3.50</td>
 <td class="num right">1.88</td>
 </tr>
-<tr class="lead">
-<td class="num">
+<tr data-live-row="p3" class="lead">
+<td class="num" style="white-space:nowrap">
 <span class="rank">2</span>
 </td>
 <td style="font-weight:500;white-space:nowrap">
@@ -56,8 +56,8 @@
 <td class="num right">3.50</td>
 <td class="num right">1.88</td>
 </tr>
-<tr class="lead">
-<td class="num">
+<tr data-live-row="p2" class="lead">
+<td class="num" style="white-space:nowrap">
 <span class="rank">3</span>
 </td>
 <td style="font-weight:500;white-space:nowrap">
@@ -80,7 +80,7 @@
 <tr>
 <th class="rank">standings.rank</th>
 <th>common.name</th>
-<th class="right">tournament.ratingHeaderFide{&quot;fideType&quot;:&quot;FIDE_STANDARD&quot;}</th>
+<th class="right">tournament.ratingHeaderFide{&quot;fideType&quot;:&quot;NATIONAL&quot;}</th>
 <th class="right">common.score</th>
 <th class="right">
 <abbr title="tiebreak.labels.BUCHHOLZ" style="text-decoration:none">tiebreak.abbreviations.BUCHHOLZ</abbr>
@@ -91,8 +91,8 @@
 </tr>
 </thead>
 <tbody>
-<tr class="lead">
-<td class="num">
+<tr data-live-row="p4" class="lead">
+<td class="num" style="white-space:nowrap">
 <span class="rank">1</span>
 </td>
 <td style="font-weight:500;white-space:nowrap">
@@ -103,8 +103,8 @@
 <td class="num right">2.50</td>
 <td class="num right">1.25</td>
 </tr>
-<tr class="lead">
-<td class="num">
+<tr data-live-row="p5" class="lead">
+<td class="num" style="white-space:nowrap">
 <span class="rank">2</span>
 </td>
 <td style="font-weight:500;white-space:nowrap">
@@ -115,8 +115,8 @@
 <td class="num right">2.50</td>
 <td class="num right">1.25</td>
 </tr>
-<tr class="lead row-withdrawn">
-<td class="num">
+<tr data-live-row="p6" class="lead row-withdrawn">
+<td class="num" style="white-space:nowrap">
 <span class="rank">3</span>
 </td>
 <td style="font-weight:500;white-space:nowrap">

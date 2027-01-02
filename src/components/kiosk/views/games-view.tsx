@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import type { BroadcastSnapshot } from "@/lib/broadcast/snapshots";
-import { FenDiagram } from "@/components/chess960/fen-diagram";
+import { AnimatedBoard } from "@/components/chess960/animated-board";
+import { DelayNotice } from "@/components/public/delay-notice";
 import { formatClock } from "@/lib/broadcast/clock";
 
 const CARD: React.CSSProperties = {
@@ -26,17 +27,22 @@ const CLOCK: React.CSSProperties = {
 
 /**
  * Kiosk live-boards view: LIVE games of the latest broadcast round first,
- * finished boards fill the remaining grid slots.
+ * finished boards for the time the projector keeps them, too.
  */
 export function KioskGamesView({ snapshot }: { snapshot: BroadcastSnapshot }) {
   const t = useTranslations("kiosk");
+  const tb = useTranslations("broadcast");
 
-  if (snapshot.games.length === 0) {
+  // A finished board stays as long as on the projector; the snapshot brings the time along.
+  const now = Date.parse(snapshot.updatedAt) - (snapshot.undelayed ? 0 : snapshot.delayMinutes * 60_000);
+  const shown = snapshot.games.filter((g) => g.status !== "FINISHED" || (g.endedAt !== null && Date.parse(g.endedAt) + snapshot.lingerMinutes * 60_000 > now));
+
+  if (shown.length === 0) {
     return <p style={{ fontSize: "1.375rem", color: "var(--bg-muted)" }}>{t("noLiveGames")}</p>;
   }
 
-  const latestRound = Math.max(...snapshot.games.map((g) => g.roundNumber));
-  const games = snapshot.games
+  const latestRound = Math.max(...shown.map((g) => g.roundNumber));
+  const games = shown
     .filter((g) => g.roundNumber === latestRound)
     .sort((a, b) => {
       const la = a.status === "LIVE" ? 0 : 1;
@@ -57,6 +63,7 @@ export function KioskGamesView({ snapshot }: { snapshot: BroadcastSnapshot }) {
       >
         {t("round")} {latestRound}
       </div>
+      <DelayNotice view={snapshot} />
       <ul
         style={{
           listStyle: "none",
@@ -73,7 +80,9 @@ export function KioskGamesView({ snapshot }: { snapshot: BroadcastSnapshot }) {
               <span style={{ fontFamily: "var(--bg-mono)", fontSize: "0.75rem", color: "var(--bg-muted)" }}>
                 {game.venueBoard ?? "—"}
               </span>
-              {game.status === "LIVE" ? (
+              {game.phase === "interrupted" ? (
+                <span style={CLOCK}>{tb("connectionLost")}</span>
+              ) : game.status === "LIVE" ? (
                 <span className="live">
                   <span className="dot" /> LIVE
                 </span>
@@ -81,8 +90,9 @@ export function KioskGamesView({ snapshot }: { snapshot: BroadcastSnapshot }) {
                 <span style={CLOCK}>{game.resultTag ?? ""}</span>
               )}
             </div>
-            <FenDiagram
+            <AnimatedBoard
               fen={game.currentFen}
+              trail={game.trail}
               size="100%"
               ariaLabel={`${game.whiteName} – ${game.blackName}`}
             />

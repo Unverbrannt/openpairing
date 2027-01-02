@@ -448,6 +448,7 @@ export async function resolvePlayerOgData(slugOrId: string): Promise<PlayerOgDat
     select: {
       profileKey: true,
       displayName: true,
+      statsAudience: true,
       claimedByUser: { select: { name: true } },
     },
   });
@@ -464,8 +465,9 @@ export async function resolvePlayerOgData(slugOrId: string): Promise<PlayerOgDat
         enrichment.name ??
         slugOrId,
       tournaments: summary.tournaments,
-      games: summary.games,
-      wins: summary.wins,
+      // The player keeps their statistics to themselves: the picture is everybody's.
+      games: profile.statsAudience === "PUBLIC" ? summary.games : 0,
+      wins: profile.statsAudience === "PUBLIC" ? summary.wins : 0,
       ...ogEnrichmentFields(enrichment),
     };
   }

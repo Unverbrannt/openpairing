@@ -19,6 +19,7 @@ import { isKnockoutTournament } from "@/lib/tournament-types";
  * completed round and a multi-stage pipeline (first stage only).
  */
 
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: async () => "v1" }));
 vi.mock("@/lib/db", async () => ({
   db: (await import("@/test/report-page-harness")).fakeDb,
 }));

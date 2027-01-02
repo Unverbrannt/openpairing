@@ -1,8 +1,10 @@
+import { LiveRefresher } from "@/components/standings/live-refresher";
+import { LIVE_VIEW } from "@/lib/broadcast/view";
+import { liveVersion } from "@/lib/standings/live-version";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { StatusKind } from "@/components/board-grid";
-import { PageRefresher } from "@/components/public/page-refresher";
 import { StagesPanel } from "@/components/follow-up/stages-panel";
 import { TournamentHero } from "@/components/tournament/tournament-hero";
 import { db } from "@/lib/db";
@@ -54,7 +56,7 @@ export default async function StagesPage({ params }: Props) {
       />
       <div className="px-4 py-6 sm:px-6 lg:px-8">
         {/* Before the transfer every result may change who goes where. */}
-        {!view.finals.some((f) => f.filledAt) && <PageRefresher />}
+        {!view.finals.some((f) => f.filledAt) && <LiveRefresher url={`/api/tournaments/${id}/live-version`} version={await liveVersion(id, LIVE_VIEW)} />}
         <StagesPanel tournamentId={id} view={view} />
       </div>
     </>

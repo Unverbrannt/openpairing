@@ -27,6 +27,7 @@ const { calculateWamStandings } = await import("../wam-calculator");
 const { groupBrackets } = await import("../group-bracket");
 const { loadMatchRounds } = await import("@/lib/knockout/load-public-bracket");
 const { loadGroupTrees } = await import("../load-group-trees");
+const { LIVE_VIEW } = await import("@/lib/broadcast/view");
 
 afterAll(async () => {
   await db.$disconnect();
@@ -78,7 +79,7 @@ async function isComplete(id: string) {
 const places = async (id: string) =>
   Object.fromEntries((await calculateWamStandings(id)).groups.map((g) => [g.groupName, g.standings.rows.map((r) => `${r.rank}. ${r.name} ${r.score}`)]));
 async function trees(id: string) {
-  const rounds = await loadMatchRounds({ tournamentId: id }, false);
+  const rounds = await loadMatchRounds({ tournamentId: id }, false, LIVE_VIEW);
   const players = await db.player.findMany({ where: { tournamentId: id } });
   const labels = [...new Set(players.map((x) => x.group!))].sort();
   return groupBrackets(rounds, labels.map((label) => ({ label, playerIds: players.filter((x) => x.group === label).map((x) => x.id) })));
@@ -87,12 +88,12 @@ async function trees(id: string) {
 describe("a WAM whose groups play a knockout", () => {
   it("groups of 3, 4 and 5: each its own bracket, all finals in the last round", async () => {
     const id = await wam([3, 4, 5], { wamGameForm: "KNOCKOUT", koThirdPlaceMatch: true });
-    const before = await loadGroupTrees(id);
+    const before = await loadGroupTrees(id, LIVE_VIEW);
     expect(before.provisional).toBe(true);
     expect((await generate(id)).status).toBe(201);
     // The first round is the one shown before it was paired.
     const names = (v: typeof before) => v.trees.map((g) => g.bracket.sections[0].columns[0].matches.map((m) => [m.a?.name, m.b?.name]));
-    expect(names(await loadGroupTrees(id))).toEqual(names(before));
+    expect(names(await loadGroupTrees(id, LIVE_VIEW))).toEqual(names(before));
     expect(await db.tournament.findUniqueOrThrow({ where: { id } })).toMatchObject({ koTotalRounds: 3, status: "IN_PROGRESS" });
     expect((await db.round.findMany({ where: { tournamentId: id } })).map((r) => r.pairingSystem)).toEqual(["KNOCKOUT"]);
     const [first] = await enterOpen(id);
@@ -120,7 +121,7 @@ describe("a WAM whose groups play a knockout", () => {
     expect([a.koTotalRounds, b.koTotalRounds, c.koTotalRounds]).toEqual([2, 2, 3]);
     expect(a.rounds.map((r) => [r.koBracketType, r.koRoundIndex, r.games.map((g) => g.koBracketSlot)])).toEqual([["WINNER", 0, [1, 2]], ["WINNER", 1, [1]]]);
     expect(b.rounds.map((r) => r.koBracketType)).toEqual(["WINNER", "WINNER", "THIRD_PLACE"]);
-    expect((await loadGroupTrees(id)).trees.map((g) => g.places?.map((x) => x.name))).toEqual([["A1", "A2", "A3"], ["B1", "B2", "B3", "B4"], ["C1", "C2", "C3", "C4", "C5"]]);
+    expect((await loadGroupTrees(id, LIVE_VIEW)).trees.map((g) => g.places?.map((x) => x.name))).toEqual([["A1", "A2", "A3"], ["B1", "B2", "B3", "B4"], ["C1", "C2", "C3", "C4", "C5"]]);
   });
 
   it("a level match gets its tiebreak, a withdrawn winner leaves the way free", async () => {

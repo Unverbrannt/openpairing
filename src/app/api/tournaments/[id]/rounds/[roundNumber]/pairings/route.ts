@@ -1,3 +1,4 @@
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { stampOwnSections } from "@/lib/match-format/stamp";
 import { KO_GAMES_SELECT, koGamesOfRound } from "@/lib/knockout/round-games";
 import { NextResponse } from "next/server";
@@ -419,6 +420,7 @@ export const PATCH = route<Params>(
 
     // The edit completed the final round: the tournament status follows.
     if (roundCompleted) await syncTournamentStatus(id);
+    await broadcastFollowsResults(id, roundNumber);
     if (roundCompleted) fireNextRoundPaired(id, roundNumber);
 
     const updatedRound = await loadRoundWithPairings(id, roundNumber);

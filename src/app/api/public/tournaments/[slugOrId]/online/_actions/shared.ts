@@ -5,6 +5,7 @@
 // PGN download are in `@/lib/api/online` (shared with the arbiter routes).
 // Route-level code (private folder, not a route segment).
 
+import { visitorView } from "@/lib/broadcast/viewer";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { gameNotFound, onlineRefusal } from "@/lib/api/online";
@@ -71,6 +72,13 @@ export async function visitorGame(slugOrId: string, gameId: string): Promise<Vis
 
 export const isGameOver = (row: Pick<GameRow, "status">): boolean =>
   row.status === "FINISHED" || row.status === "ABORTED";
+
+/** Anyone may see the game: it is over, also for those who see the broadcast late. */
+export async function isPublicGame(row: Pick<GameRow, "status" | "finishedAt" | "updatedAt" | "tournamentId">): Promise<boolean> {
+  if (!isGameOver(row)) return false;
+  const { cutoff } = await visitorView(row.tournamentId);
+  return cutoff === null || (row.finishedAt ?? row.updatedAt) <= cutoff;
+}
 
 /** The seat, or exit with 403 `NO_SEAT`. */
 export async function requireSeat(seat: Seat | null): Promise<Seat> {

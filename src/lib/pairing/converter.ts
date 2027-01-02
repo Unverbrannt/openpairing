@@ -195,13 +195,13 @@ export function effectiveByePoints(
 
 /**
  * Build Pairing creation rows for players who have an ExcludedRound entry on this round
- * (player-requested "announced bye"). The result is the bye GameResult derived from
- * tournament.pointsForRequestedBye — typically HALF_POINT_BYE.
+ * (player-requested "announced bye"). The result is what the round's rules give the
+ * player (src/lib/byes/store.ts `requestedByeResults`) — typically HALF_POINT_BYE.
  */
 export function buildExcludedRoundPairings(args: {
   excludedPlayerIds: string[];
   startBoardNumber: number;
-  byeResult: GameResult;
+  byeResult: GameResult | ((playerId: string) => GameResult);
   roundId: string;
 }): Array<{
   boardNumber: number;
@@ -214,7 +214,7 @@ export function buildExcludedRoundPairings(args: {
     boardNumber: args.startBoardNumber + i,
     whitePlayerId: playerId,
     blackPlayerId: null,
-    result: args.byeResult,
+    result: typeof args.byeResult === "function" ? args.byeResult(playerId) : args.byeResult,
     roundId: args.roundId,
   }));
 }

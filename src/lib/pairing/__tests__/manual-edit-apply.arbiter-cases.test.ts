@@ -48,7 +48,7 @@ describe("applyPairingEdit — a game turned into a bye", () => {
         "update",
         {
           where: { id: "g" },
-          data: { whitePlayerId: "A", blackPlayerId: null, boardNumber: 3, isManual: true, result: "BYE" },
+          data: { whitePlayerId: "A", blackPlayerId: null, boardNumber: 3, isManual: true, result: "BYE", byeRequested: null },
         },
       ],
     ]);

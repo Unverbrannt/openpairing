@@ -1,3 +1,4 @@
+import { visitorView } from "@/lib/broadcast/viewer";
 import { db } from "@/lib/db";
 import { encounterConfigOf } from "@/lib/encounter/config";
 import { resolvePublicTournament } from "@/lib/public/resolve-tournament";
@@ -78,7 +79,7 @@ export default async function KioskPage({
           initial["ko-bracket"] = await getKoBracketSnapshot(tournament.id);
           break;
         case "games":
-          initial.games = await getBroadcastSnapshot(tournament.id);
+          initial.games = await getBroadcastSnapshot(tournament.id, await visitorView(tournament.id));
           break;
         case "matchday":
           initial.matchday = await getMatchDaySnapshot(tournament.id);

@@ -70,6 +70,7 @@ beforeEach(() => {
       ),
       round: { findFirst: mockRoundFindFirst },
       player: { update: mockPlayerUpdate },
+      tournament: { updateMany: vi.fn() },
       tournamentAuditEvent: { create: vi.fn() },
     });
   });

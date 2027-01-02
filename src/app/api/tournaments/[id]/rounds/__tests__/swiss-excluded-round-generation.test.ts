@@ -259,7 +259,9 @@ describe("POST /api/tournaments/[id]/rounds — Swiss generation with player bye
   test("reads only AUTO/APPROVED exclusions for pairing (PENDING/REJECTED requests do not pair out)", async () => {
     await callPost();
 
-    expect(excludedRoundFindMany).toHaveBeenCalledTimes(1);
+    // The round's byes, then what each is worth (the player's byes so far).
+    expect(excludedRoundFindMany).toHaveBeenCalledTimes(2);
+    for (const [args] of excludedRoundFindMany.mock.calls) expect((args as { where: object }).where).toMatchObject({ status: { in: ["AUTO", "APPROVED"] } });
     const where = (excludedRoundFindMany.mock.calls[0][0] as { where: Record<string, unknown> }).where;
     expect(where.roundId).toBe(PENDING_ROUND_ID);
     expect(where.status).toEqual({ in: ["AUTO", "APPROVED"] });

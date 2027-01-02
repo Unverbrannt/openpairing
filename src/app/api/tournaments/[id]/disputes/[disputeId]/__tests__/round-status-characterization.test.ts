@@ -260,6 +260,7 @@ describe("dispute on a team board — score recompute and statement order", () =
         "logAudit DISPUTE_RESOLVED (tx)",
         "db.$transaction:commit",
         "syncTournamentStatus ["t1"]",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":2,"tournamentId":"t1"}}}",
       ]
     `);
   });
@@ -283,6 +284,7 @@ describe("dispute on a team board — score recompute and statement order", () =
         "tx.resultDispute.update {"data":{"resolution":"no evidence","resolvedAt":"<Date>","resolvedByUserId":"u1","status":"REJECTED"},"where":{"id":"d1"}}",
         "logAudit DISPUTE_RESOLVED (tx)",
         "db.$transaction:commit",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":2,"tournamentId":"t1"}}}",
       ]
     `);
   });
@@ -298,6 +300,7 @@ describe("dispute on a team board — score recompute and statement order", () =
         "tx.resultDispute.update {"data":{"resolution":"settled","resolvedAt":"<Date>","resolvedByUserId":"u1","status":"RESOLVED"},"where":{"id":"d1"}}",
         "logAudit DISPUTE_RESOLVED (tx)",
         "db.$transaction:commit",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":2,"tournamentId":"t1"}}}",
       ]
     `);
   });
@@ -337,6 +340,7 @@ describe("dispute on an individual game", () => {
         "db.$transaction:commit",
         "syncTournamentStatus ["t1"]",
         "db.tournament.findUnique {"where":{"id":"t1"}}",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":2,"tournamentId":"t1"}}}",
       ]
     `);
   });

@@ -100,8 +100,9 @@ export function getPublicTabs({
   }
   if (hasHallPlan) tabs.push({ key: "hall", suffix: "/hall" });
   tabs.push({ key: "players", suffix: "/players" });
-  // The biggest upsets; a league division has its own statistics.
-  tabs.push(leagueDivision ? { key: "statistics", suffix: "/statistics" } : { key: "upsets", suffix: "/upsets" });
+  // The biggest upsets; a league division names them in its statistics only.
+  tabs.push({ key: "statistics", suffix: "/statistics" });
+  if (!leagueDivision) tabs.push({ key: "upsets", suffix: "/upsets" });
   if (ratedNational) tabs.push({ key: "dwz", suffix: "/dwz" });
   if (hasPhotos) tabs.push({ key: "photos", suffix: "/photos" });
   tabs.push({ key: "activity", suffix: "/activity" });

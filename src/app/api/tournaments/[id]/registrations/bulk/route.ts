@@ -1,3 +1,5 @@
+import { takeRegistrationByes } from "@/lib/byes/store";
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
@@ -215,7 +217,9 @@ export const POST = route<Params>(
         }
         return approved;
       }, TOURNAMENT_WRITE_TX);
+      await keepStartingOrder(id);
       for (const approved of approvedAll) {
+        await takeRegistrationByes(id, approved.player.id, approved.reg.playerData);
         await notifyApproved(approved);
         processed++;
       }

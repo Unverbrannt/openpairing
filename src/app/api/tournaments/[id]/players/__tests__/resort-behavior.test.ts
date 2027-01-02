@@ -107,7 +107,7 @@ beforeEach(() => {
       ),
       round: { count: mockRoundCount },
       player: { update: mockPlayerUpdate, findMany: mockPlayerFindMany },
-      tournament: { update: mockTxTournamentUpdate },
+      tournament: { update: mockTxTournamentUpdate, updateMany: vi.fn() },
     });
   });
 });

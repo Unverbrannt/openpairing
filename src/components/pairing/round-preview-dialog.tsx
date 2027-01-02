@@ -1,5 +1,6 @@
 "use client";
 
+import { useByeLabel } from "@/components/byes/use-bye-label";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -160,6 +161,7 @@ export function PreviewBody({
   actionIds: readonly string[];
 }) {
   const t = useTranslations("pairing");
+  const byeOf = useByeLabel(t("byeParens"));
   const tb = useTranslations("blocks");
   const tc = useTranslations("common");
   const pending = openBlocks(preview);
@@ -313,7 +315,7 @@ export function PreviewBody({
               onResultChange={() => undefined}
               readOnly
               scoresBefore={preview.scoresBefore}
-              labels={{ bd: t("bd"), white: tc("white"), result: tc("result"), black: tc("black"), bye: t("byeParens"), group: tc("group"), swapColors: t("swapColors"), scoreBefore: t("scoreBeforeRound") }}
+              labels={{ bd: t("bd"), white: tc("white"), result: tc("result"), black: tc("black"), bye: t("byeParens"), byeOf, group: tc("group"), swapColors: t("swapColors"), scoreBefore: t("scoreBeforeRound") }}
             />
           )}
         </section>

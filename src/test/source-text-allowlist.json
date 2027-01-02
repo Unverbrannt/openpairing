@@ -40,7 +40,6 @@
   "src/components/pairing/__tests__/forbidden-pairs-dialog.test.ts",
   "src/components/pairing/__tests__/seeding-editor-rating-and-sort.test.ts",
   "src/components/print/__tests__/dashboard-print-row.test.ts",
-  "src/components/public/__tests__/portal-byes-future-rounds.test.tsx",
   "src/components/rating-list/__tests__/fide-import-behavior.test.ts",
   "src/components/rating-list/__tests__/rating-list-table-behavior.test.ts",
   "src/components/rating-list/__tests__/rating-list-tabs-role-gating.test.ts",

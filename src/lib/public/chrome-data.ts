@@ -5,6 +5,7 @@
  */
 import { loadStageLinks, publicStagePath } from "@/lib/follow-up/links";
 import { db } from "@/lib/db";
+import { PUBLIC_GAME_WHERE } from "@/lib/broadcast/phase";
 import { hasPublishedGames } from "@/lib/score-sheets/store";
 import { auth } from "@/lib/auth";
 import { loadLiveTournamentIds } from "@/lib/public/load-live";
@@ -70,7 +71,7 @@ export async function loadChromeData(slugOrId: string) {
   // Drives the Games tab — shown once any broadcast game or a confirmed score sheet exists.
   const hasBroadcastGames =
     (await db.broadcastGame.count({
-      where: { round: { tournamentId: tournament.id } },
+      where: { round: { tournamentId: tournament.id }, ...PUBLIC_GAME_WHERE, OR: [...PUBLIC_GAME_WHERE.OR] },
     })) > 0 || (await hasPublishedGames(tournament.id));
 
   const live =

@@ -32,7 +32,8 @@ const m = vi.hoisted(() => ({
   getPairingsSnapshot: vi.fn(),
   getStandingsSnapshot: vi.fn(),
   db: {
-    tournament: { findUniqueOrThrow: vi.fn() },
+    // `findUnique`: the broadcast delay; none.
+    tournament: { findUniqueOrThrow: vi.fn(), findUnique: vi.fn(async () => ({ broadcastDelayMinutes: 0 })) },
     broadcastGame: { findMany: vi.fn() },
     // hasKnockoutBracket (bracket.json): no knockout stage.
     stage: { count: vi.fn(async () => 0) },
@@ -205,7 +206,12 @@ describe("success responses are unchanged", () => {
   });
 
   it("games.pgn: raw PGN body with its download headers", async () => {
-    m.db.broadcastGame.findMany.mockResolvedValue([{ pgn: "[Event \"A\"]\n\n1. e4 *\n\n" }, { pgn: "[Event \"B\"]\n\n1. d4 *" }]);
+    m.db.broadcastGame.findMany.mockResolvedValue([
+      { status: "LIVE", moveCount: 1, pgn: "[Event \"A\"]\n\n1. e4 *\n\n" },
+      { status: "LIVE", moveCount: 1, pgn: "[Event \"B\"]\n\n1. d4 *" },
+      // Nothing played yet: not in the file.
+      { status: "LIVE", moveCount: 0, pgn: "[Event \"C\"]\n\n*" },
+    ]);
     const GET = await load("games.pgn");
     const res = await GET(new Request("http://localhost/x?round=2"), ctx());
     expect(res.status).toBe(200);

@@ -8,6 +8,11 @@ import { describe, test, expect, vi, beforeEach } from "vitest";
  * opponent they met; the route previously fed only the active roster.
  */
 
+// What the rating columns are named after (src/lib/rating-lists/used-rating.ts): its own tests.
+vi.mock("@/lib/rating-lists/load-used-ratings", async () => {
+  const { usedRatings } = await vi.importActual<typeof import("@/lib/rating-lists/used-rating")>("@/lib/rating-lists/used-rating");
+  return { loadUsedRatings: async () => usedRatings([], { sortingDisplay: "NATIONAL_RATING", fideRatingType: null }) };
+});
 vi.mock("@/lib/auth-helpers", () => ({
   requireTournamentReadAccess: vi.fn(async () => ({ tournament: { id: "t1" } })),
 }));

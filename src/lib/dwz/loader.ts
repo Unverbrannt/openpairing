@@ -11,6 +11,8 @@
 // director's approval in a division that does not release results before
 // approval (`publicBoardsOf`, src/lib/league/held-results.ts); the dashboard
 // passes `{ publicView: false }` and sees every entered result.
+import { visitorView } from "@/lib/broadcast/viewer";
+import { withheldResults, withoutWithheld } from "@/lib/broadcast/withheld";
 import { ageFromBirthDate } from "./age";
 import { db } from "@/lib/db";
 import { expandEncounter } from "@/lib/encounter/single-games";
@@ -146,6 +148,8 @@ export async function loadPlayerDwzHistory(
   const age = ageFromBirthDate(player.birthDate, refDate);
 
   const rawGames: RawGameRow[] = [];
+  // The public still sees these games being played.
+  const withheld = options.publicView === false ? new Set<string>() : await withheldResults(await visitorView(tournamentId), { tournamentId });
 
   const pairings = await db.pairing.findMany({
     where: {
@@ -155,6 +159,7 @@ export async function loadPlayerDwzHistory(
       OR: [{ whitePlayerId: playerId }, { blackPlayerId: playerId }],
     },
     select: {
+      id: true,
       result: true,
       encounterResults: true,
       gameFormat: true,
@@ -165,7 +170,7 @@ export async function loadPlayerDwzHistory(
       blackPlayer: { select: { name: true, ratingNational: true, ratingNationalAtStart: true, ratingInternational: true, ratingInternationalAtStart: true } },
     },
   });
-  for (const p of pairings.flatMap(expandEncounter)) {
+  for (const p of pairings.flatMap((row) => expandEncounter(withoutWithheld(row, withheld)))) {
     if (isQuickGame(p)) continue;
     const isWhite = p.whitePlayerId === playerId;
     const opponent = isWhite ? p.blackPlayer : p.whitePlayer;
@@ -192,6 +197,7 @@ export async function loadPlayerDwzHistory(
       OR: [{ whitePlayerId: playerId }, { blackPlayerId: playerId }],
     },
     select: {
+      id: true,
       result: true,
       whitePlayerId: true,
       blackPlayerId: true,
@@ -207,6 +213,7 @@ export async function loadPlayerDwzHistory(
   const boardPairings =
     options.publicView === false ? boardRows : await publicBoardsOf(tournamentId, boardRows, (bp) => bp.teamPairing.reportStatus);
   for (const bp of boardPairings) {
+    if (withheld.has(bp.id)) continue;
     if (isQuickGame(bp.teamPairing)) continue;
     const isWhite = bp.whitePlayerId === playerId;
     const opponent = isWhite ? bp.blackPlayer : bp.whitePlayer;

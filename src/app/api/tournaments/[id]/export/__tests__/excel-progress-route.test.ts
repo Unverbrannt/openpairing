@@ -10,6 +10,11 @@ import ExcelJS from "exceljs";
  * pipeline.
  */
 
+// What the rating columns are named after (src/lib/rating-lists/used-rating.ts): its own tests.
+vi.mock("@/lib/rating-lists/load-used-ratings", async () => {
+  const { usedRatings } = await vi.importActual<typeof import("@/lib/rating-lists/used-rating")>("@/lib/rating-lists/used-rating");
+  return { loadUsedRatings: async () => usedRatings([], { sortingDisplay: "NATIONAL_RATING", fideRatingType: null }) };
+});
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns?: string) => {
     const t = (key: string, values?: Record<string, unknown>) =>

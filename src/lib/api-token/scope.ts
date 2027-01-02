@@ -77,6 +77,10 @@ const T = "/api/tournaments/:id";
 export const COOKIE_ONLY_ROUTES: readonly RouteRule[] = [
   { methods: "*", pattern: "/api/auth/**" },
   { methods: ["POST"], pattern: "/api/account/change-password" },
+  // Birth date and sex of the account holder: the browser only.
+  { methods: "*", pattern: "/api/account/player-details" },
+  // Who sees the account holder's statistics.
+  { methods: ["PUT"], pattern: "/api/account/player-profiles/:id" },
   { methods: ["POST"], pattern: "/api/admin/users/:id/impersonate" },
   { methods: ["POST"], pattern: "/api/me/tokens" },
   // The offline binary stores the openpairing.org token it is given here: a
@@ -117,6 +121,7 @@ export const DESTRUCTIVE_ROUTES: readonly RouteRule[] = [
   { methods: ["DELETE"], pattern: `${T}/subgroups/:subgroupId` },
   { methods: ["DELETE"], pattern: `${T}/wam-groups` },
   { methods: ["DELETE"], pattern: `${T}/images/:imageId` },
+  { methods: ["DELETE"], pattern: `${T}/announcement` },
   { methods: ["DELETE"], pattern: `${T}/broadcast/sources/:sourceId` },
   { methods: ["DELETE"], pattern: "/api/events/:id" },
   // A league club with its venues (team leagues).

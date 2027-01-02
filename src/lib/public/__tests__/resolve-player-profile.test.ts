@@ -49,9 +49,9 @@ const emptySummary = { tournaments: 0, games: 0, wins: 0, playerName: null };
 
 /** Queue a playerProfile.findFirst result for the next call (the resolver makes
  *  up to three: slug+OPT_IN, key+OPT_IN, key+OPT_OUT). */
-function profileOnce(value: unknown): void {
+function profileOnce(value: object | null): void {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  mockProfileFindFirst.mockResolvedValueOnce(value as any);
+  mockProfileFindFirst.mockResolvedValueOnce((value && { statsAudience: "PUBLIC", ...value }) as any);
 }
 
 /** Set the rating-list rows the next findMany resolves to. */
@@ -296,6 +296,12 @@ describe("resolvePlayerOgData", () => {
     });
     // Never falls back to the heavy per-tournament aggregation.
     expect(mockAggregate).not.toHaveBeenCalled();
+  });
+
+  test("private statistics: the picture names no games", async () => {
+    profileOnce({ profileKey: "fide-12991295", displayName: "Max Mustermann", claimedByUser: null, statsAudience: "OWNER" });
+    mockSummarize.mockResolvedValue({ tournaments: 4, games: 30, wins: 12, playerName: "Max M." });
+    expect(await resolvePlayerOgData("max-mustermann")).toMatchObject({ tournaments: 4, games: 0, wins: 0 });
   });
 
   test("claimed profile: enriches with ratings, title, and club from the rating lists", async () => {

@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { movePlayersSchema } from "@/lib/validations/player";
@@ -261,6 +262,7 @@ export const POST = route<Params>(
       return { phase: lockedPlan.phase, moves };
     }, TOURNAMENT_WRITE_TX);
 
+    for (const t of [sourceId, destinationTournamentId]) await keepStartingOrder(t);
     const notice = await noticePayload(decision.notice, destinationTournamentId);
     return NextResponse.json(
       { count: movedIds.length, phase: result.phase, moves: result.moves, ...(notice ? { notice } : {}) },

@@ -33,6 +33,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT · classic 1`] = `
             "pairings": {
               "select": {
                 "blackPlayerId": true,
+                "byeRequested": true,
                 "encounterResults": true,
                 "result": true,
                 "whitePlayerId": true,
@@ -85,6 +86,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT · classic 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -106,6 +108,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT · classic 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -304,6 +307,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT · no completed round 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -325,6 +329,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT · no completed round 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -439,6 +444,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT_TEAM · classic 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -460,6 +466,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT_TEAM · classic 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -647,6 +654,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT_TEAM · no completed round 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -668,6 +676,7 @@ exports[`getCrosstableSnapshot > KNOCKOUT_TEAM · no completed round 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -743,10 +752,74 @@ exports[`getCrosstableSnapshot > ROUND_ROBIN · classic 1`] = `
       ],
       [
         {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "include": {
             "pairings": {
               "select": {
                 "blackPlayerId": true,
+                "byeRequested": true,
                 "encounterResults": true,
                 "result": true,
                 "whitePlayerId": true,
@@ -799,6 +872,7 @@ exports[`getCrosstableSnapshot > ROUND_ROBIN · classic 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -820,6 +894,7 @@ exports[`getCrosstableSnapshot > ROUND_ROBIN · classic 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -984,6 +1059,69 @@ exports[`getCrosstableSnapshot > ROUND_ROBIN · no completed round 1`] = `
           },
         },
       ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -1018,6 +1156,7 @@ exports[`getCrosstableSnapshot > ROUND_ROBIN · no completed round 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -1039,6 +1178,7 @@ exports[`getCrosstableSnapshot > ROUND_ROBIN · no completed round 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -1091,6 +1231,69 @@ exports[`getCrosstableSnapshot > RR_TEAM · classic 1`] = `
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -1153,6 +1356,7 @@ exports[`getCrosstableSnapshot > RR_TEAM · classic 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -1174,6 +1378,7 @@ exports[`getCrosstableSnapshot > RR_TEAM · classic 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -1327,6 +1532,69 @@ exports[`getCrosstableSnapshot > RR_TEAM · no completed round 1`] = `
           },
         },
       ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -1361,6 +1629,7 @@ exports[`getCrosstableSnapshot > RR_TEAM · no completed round 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -1382,6 +1651,7 @@ exports[`getCrosstableSnapshot > RR_TEAM · no completed round 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -1457,10 +1727,74 @@ exports[`getCrosstableSnapshot > SWISS · classic 1`] = `
       ],
       [
         {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "include": {
             "pairings": {
               "select": {
                 "blackPlayerId": true,
+                "byeRequested": true,
                 "encounterResults": true,
                 "result": true,
                 "whitePlayerId": true,
@@ -1513,6 +1847,7 @@ exports[`getCrosstableSnapshot > SWISS · classic 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -1534,6 +1869,7 @@ exports[`getCrosstableSnapshot > SWISS · classic 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -1698,6 +2034,69 @@ exports[`getCrosstableSnapshot > SWISS · no completed round 1`] = `
           },
         },
       ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -1732,6 +2131,7 @@ exports[`getCrosstableSnapshot > SWISS · no completed round 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -1753,6 +2153,7 @@ exports[`getCrosstableSnapshot > SWISS · no completed round 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -1805,6 +2206,69 @@ exports[`getCrosstableSnapshot > SWISS_TEAM · classic 1`] = `
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -1867,6 +2331,7 @@ exports[`getCrosstableSnapshot > SWISS_TEAM · classic 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -1888,6 +2353,7 @@ exports[`getCrosstableSnapshot > SWISS_TEAM · classic 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -2041,6 +2507,69 @@ exports[`getCrosstableSnapshot > SWISS_TEAM · no completed round 1`] = `
           },
         },
       ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -2075,6 +2604,7 @@ exports[`getCrosstableSnapshot > SWISS_TEAM · no completed round 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -2096,6 +2626,7 @@ exports[`getCrosstableSnapshot > SWISS_TEAM · no completed round 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -2171,10 +2702,74 @@ exports[`getCrosstableSnapshot > WAM · classic 1`] = `
       ],
       [
         {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "include": {
             "pairings": {
               "select": {
                 "blackPlayerId": true,
+                "byeRequested": true,
                 "encounterResults": true,
                 "result": true,
                 "whitePlayerId": true,
@@ -2227,6 +2822,7 @@ exports[`getCrosstableSnapshot > WAM · classic 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -2248,6 +2844,7 @@ exports[`getCrosstableSnapshot > WAM · classic 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -2412,6 +3009,69 @@ exports[`getCrosstableSnapshot > WAM · no completed round 1`] = `
           },
         },
       ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -2446,6 +3106,7 @@ exports[`getCrosstableSnapshot > WAM · no completed round 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -2467,6 +3128,7 @@ exports[`getCrosstableSnapshot > WAM · no completed round 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -2537,6 +3199,7 @@ exports[`getCrosstableSnapshot > multi-stage SWISS → KNOCKOUT (active stage 1)
             "pairings": {
               "select": {
                 "blackPlayerId": true,
+                "byeRequested": true,
                 "encounterResults": true,
                 "result": true,
                 "whitePlayerId": true,
@@ -2606,6 +3269,7 @@ exports[`getCrosstableSnapshot > multi-stage SWISS → KNOCKOUT (active stage 1)
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -2627,6 +3291,7 @@ exports[`getCrosstableSnapshot > multi-stage SWISS → KNOCKOUT (active stage 1)
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -2805,10 +3470,75 @@ exports[`getCrosstableSnapshot > multi-stage SWISS → ROUND_ROBIN (active stage
       ],
       [
         {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "stageId": "s1",
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "include": {
             "pairings": {
               "select": {
                 "blackPlayerId": true,
+                "byeRequested": true,
                 "encounterResults": true,
                 "result": true,
                 "whitePlayerId": true,
@@ -2890,6 +3620,7 @@ exports[`getCrosstableSnapshot > multi-stage SWISS → ROUND_ROBIN (active stage
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -2911,6 +3642,7 @@ exports[`getCrosstableSnapshot > multi-stage SWISS → ROUND_ROBIN (active stage
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -3331,10 +4063,23 @@ exports[`getPairingsSnapshot > 'KNOCKOUT' · 'default round' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -3442,6 +4187,7 @@ exports[`getPairingsSnapshot > 'KNOCKOUT' · 'default round' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -3463,6 +4209,7 @@ exports[`getPairingsSnapshot > 'KNOCKOUT' · 'default round' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -3552,10 +4299,23 @@ exports[`getPairingsSnapshot > 'KNOCKOUT' · 'selectedRound=1' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -3663,6 +4423,7 @@ exports[`getPairingsSnapshot > 'KNOCKOUT' · 'selectedRound=1' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -3684,6 +4445,7 @@ exports[`getPairingsSnapshot > 'KNOCKOUT' · 'selectedRound=1' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -3773,10 +4535,23 @@ exports[`getPairingsSnapshot > 'KNOCKOUT_TEAM' · 'default round' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -3902,6 +4677,7 @@ exports[`getPairingsSnapshot > 'KNOCKOUT_TEAM' · 'default round' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -3923,6 +4699,7 @@ exports[`getPairingsSnapshot > 'KNOCKOUT_TEAM' · 'default round' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -4015,10 +4792,23 @@ exports[`getPairingsSnapshot > 'KNOCKOUT_TEAM' · 'selectedRound=1' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -4144,6 +4934,7 @@ exports[`getPairingsSnapshot > 'KNOCKOUT_TEAM' · 'selectedRound=1' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -4165,6 +4956,7 @@ exports[`getPairingsSnapshot > 'KNOCKOUT_TEAM' · 'selectedRound=1' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -4282,10 +5074,23 @@ exports[`getPairingsSnapshot > 'ROUND_ROBIN' · 'default round' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -4393,6 +5198,7 @@ exports[`getPairingsSnapshot > 'ROUND_ROBIN' · 'default round' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -4414,6 +5220,7 @@ exports[`getPairingsSnapshot > 'ROUND_ROBIN' · 'default round' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -4503,10 +5310,23 @@ exports[`getPairingsSnapshot > 'ROUND_ROBIN' · 'selectedRound=1' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -4614,6 +5434,7 @@ exports[`getPairingsSnapshot > 'ROUND_ROBIN' · 'selectedRound=1' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -4635,6 +5456,7 @@ exports[`getPairingsSnapshot > 'ROUND_ROBIN' · 'selectedRound=1' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -4724,10 +5546,23 @@ exports[`getPairingsSnapshot > 'RR_TEAM' · 'default round' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -4853,6 +5688,7 @@ exports[`getPairingsSnapshot > 'RR_TEAM' · 'default round' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -4874,6 +5710,7 @@ exports[`getPairingsSnapshot > 'RR_TEAM' · 'default round' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -4966,10 +5803,23 @@ exports[`getPairingsSnapshot > 'RR_TEAM' · 'selectedRound=1' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -5095,6 +5945,7 @@ exports[`getPairingsSnapshot > 'RR_TEAM' · 'selectedRound=1' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -5116,6 +5967,7 @@ exports[`getPairingsSnapshot > 'RR_TEAM' · 'selectedRound=1' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -5233,10 +6085,23 @@ exports[`getPairingsSnapshot > 'SWISS' · 'default round' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -5344,6 +6209,7 @@ exports[`getPairingsSnapshot > 'SWISS' · 'default round' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -5365,6 +6231,7 @@ exports[`getPairingsSnapshot > 'SWISS' · 'default round' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -5454,10 +6321,23 @@ exports[`getPairingsSnapshot > 'SWISS' · 'selectedRound=1' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -5565,6 +6445,7 @@ exports[`getPairingsSnapshot > 'SWISS' · 'selectedRound=1' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -5586,6 +6467,7 @@ exports[`getPairingsSnapshot > 'SWISS' · 'selectedRound=1' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -5675,10 +6557,23 @@ exports[`getPairingsSnapshot > 'SWISS_TEAM' · 'default round' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -5804,6 +6699,7 @@ exports[`getPairingsSnapshot > 'SWISS_TEAM' · 'default round' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -5825,6 +6721,7 @@ exports[`getPairingsSnapshot > 'SWISS_TEAM' · 'default round' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -5917,10 +6814,23 @@ exports[`getPairingsSnapshot > 'SWISS_TEAM' · 'selectedRound=1' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -6046,6 +6956,7 @@ exports[`getPairingsSnapshot > 'SWISS_TEAM' · 'selectedRound=1' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -6067,6 +6978,7 @@ exports[`getPairingsSnapshot > 'SWISS_TEAM' · 'selectedRound=1' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -6184,10 +7096,23 @@ exports[`getPairingsSnapshot > 'WAM' · 'default round' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -6295,6 +7220,7 @@ exports[`getPairingsSnapshot > 'WAM' · 'default round' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -6316,6 +7242,7 @@ exports[`getPairingsSnapshot > 'WAM' · 'default round' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -6410,10 +7337,23 @@ exports[`getPairingsSnapshot > 'WAM' · 'selectedRound=1' 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -6521,6 +7461,7 @@ exports[`getPairingsSnapshot > 'WAM' · 'selectedRound=1' 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -6542,6 +7483,7 @@ exports[`getPairingsSnapshot > 'WAM' · 'selectedRound=1' 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -6692,6 +7634,7 @@ exports[`getPairingsSnapshot > KNOCKOUT · nothing paired yet (empty variant) 1`
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -6713,6 +7656,7 @@ exports[`getPairingsSnapshot > KNOCKOUT · nothing paired yet (empty variant) 1`
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -6795,6 +7739,7 @@ exports[`getPairingsSnapshot > KNOCKOUT_TEAM · nothing paired yet (empty varian
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -6816,6 +7761,7 @@ exports[`getPairingsSnapshot > KNOCKOUT_TEAM · nothing paired yet (empty varian
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -6898,6 +7844,7 @@ exports[`getPairingsSnapshot > ROUND_ROBIN · nothing paired yet (empty variant)
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -6919,6 +7866,7 @@ exports[`getPairingsSnapshot > ROUND_ROBIN · nothing paired yet (empty variant)
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -7001,6 +7949,7 @@ exports[`getPairingsSnapshot > RR_TEAM · nothing paired yet (empty variant) 1`]
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -7022,6 +7971,7 @@ exports[`getPairingsSnapshot > RR_TEAM · nothing paired yet (empty variant) 1`]
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -7104,6 +8054,7 @@ exports[`getPairingsSnapshot > SWISS · nothing paired yet (empty variant) 1`] =
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -7125,6 +8076,7 @@ exports[`getPairingsSnapshot > SWISS · nothing paired yet (empty variant) 1`] =
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -7156,10 +8108,23 @@ exports[`getPairingsSnapshot > SWISS · selectedRound=9 (no such round) 1`] = `
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -7267,6 +8232,7 @@ exports[`getPairingsSnapshot > SWISS · selectedRound=9 (no such round) 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -7288,6 +8254,7 @@ exports[`getPairingsSnapshot > SWISS · selectedRound=9 (no such round) 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -7428,6 +8395,7 @@ exports[`getPairingsSnapshot > SWISS_TEAM · nothing paired yet (empty variant) 
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -7449,6 +8417,7 @@ exports[`getPairingsSnapshot > SWISS_TEAM · nothing paired yet (empty variant) 
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -7531,6 +8500,7 @@ exports[`getPairingsSnapshot > WAM · nothing paired yet (empty variant) 1`] = `
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -7552,6 +8522,7 @@ exports[`getPairingsSnapshot > WAM · nothing paired yet (empty variant) 1`] = `
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -7583,10 +8554,23 @@ exports[`getPairingsSnapshot > multi-stage SWISS → KNOCKOUT (active stage 1) 1
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -7711,6 +8695,7 @@ exports[`getPairingsSnapshot > multi-stage SWISS → KNOCKOUT (active stage 1) 1
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -7732,6 +8717,7 @@ exports[`getPairingsSnapshot > multi-stage SWISS → KNOCKOUT (active stage 1) 1
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -7838,10 +8824,23 @@ exports[`getPairingsSnapshot > multi-stage SWISS → ROUND_ROBIN (active stage 1
     "db.broadcastGame.findMany": [
       [
         {
+          "orderBy": {
+            "gameNo": "asc",
+          },
           "select": {
             "boardPairingId": true,
+            "boardState": true,
             "id": true,
+            "moveCount": true,
             "pairingId": true,
+            "source": {
+              "select": {
+                "interruptedAt": true,
+                "kind": true,
+                "status": true,
+              },
+            },
+            "stateAt": true,
             "status": true,
           },
           "where": {
@@ -7966,6 +8965,7 @@ exports[`getPairingsSnapshot > multi-stage SWISS → ROUND_ROBIN (active stage 1
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -7987,6 +8987,7 @@ exports[`getPairingsSnapshot > multi-stage SWISS → ROUND_ROBIN (active stage 1
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -8116,6 +9117,25 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'category 
     "db.player.findMany": [
       [
         {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "select": {
             "active": true,
             "id": true,
@@ -8225,6 +9245,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'category 
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -8246,6 +9267,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'category 
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -8274,6 +9310,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'category 
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -8285,6 +9322,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'category 
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -8357,8 +9395,46 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'default' 
         ],
         "arity": 2,
       },
+      {
+        "args": [
+          "t1",
+          1,
+        ],
+        "arity": 2,
+      },
     ],
     "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "active": true,
+            "id": true,
+            "name": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
       [
         {
           "select": {
@@ -8421,6 +9497,40 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'default' 
           },
         },
       ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "koBracketType": true,
+            "koManualResolutions": true,
+            "koParentRoundNumber": true,
+            "koRoundIndex": true,
+            "koTiebreakStage": true,
+            "pairings": {
+              "orderBy": {
+                "koMatchNumber": "asc",
+              },
+              "select": {
+                "blackPlayerId": true,
+                "gameWeight": true,
+                "koBracketSlot": true,
+                "koMatchNumber": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+          },
+          "where": {
+            "roundNumber": {
+              "lte": 1,
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -8455,6 +9565,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'default' 
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -8476,8 +9587,36 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'default' 
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
             "sortingDisplay": true,
             "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "koBracketFormat": true,
+            "koGrandFinalMode": true,
+            "koTotalRounds": true,
+            "status": true,
           },
           "where": {
             "id": "t1",
@@ -8504,6 +9643,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'default' 
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -8515,6 +9655,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'default' 
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -8532,6 +9673,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'default' 
         "withdrawn": false,
       },
       {
+        "change": -2,
         "name": "Cleo Gamma",
         "playerId": "p3",
         "rank": 3,
@@ -8546,6 +9688,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'default' 
         "withdrawn": false,
       },
       {
+        "change": -2,
         "name": "Dirk Delta",
         "playerId": "p4",
         "rank": 3,
@@ -8603,6 +9746,25 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'upToRound
       },
     ],
     "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
       [
         {
           "select": {
@@ -8699,6 +9861,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'upToRound
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -8720,6 +9883,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'upToRound
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -8748,6 +9926,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'upToRound
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -8759,6 +9938,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT' · 'upToRound
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 1,
     "rows": [
       {
@@ -8846,6 +10026,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'cate
         "arity": 2,
       },
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -8947,6 +10148,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'cate
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -8968,6 +10170,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'cate
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -9013,6 +10230,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'cate
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -9023,6 +10241,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'cate
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -9097,6 +10316,34 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'defa
         ],
         "arity": 2,
       },
+      {
+        "args": [
+          "t1",
+          1,
+        ],
+        "arity": 2,
+      },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.round.findMany": [
       [
@@ -9151,6 +10398,44 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'defa
           },
         },
       ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "koBracketType": true,
+            "koManualResolutions": true,
+            "koParentRoundNumber": true,
+            "koRoundIndex": true,
+            "koTiebreakStage": true,
+            "roundNumber": true,
+            "teamPairings": {
+              "select": {
+                "awayScore": true,
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "result": true,
+                  },
+                },
+                "gameWeight": true,
+                "homeScore": true,
+                "homeTeamId": true,
+                "koBracketSlot": true,
+                "koMatchNumber": true,
+                "reportStatus": true,
+              },
+            },
+          },
+          "where": {
+            "roundNumber": {
+              "lte": 1,
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -9194,11 +10479,24 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'defa
           },
         },
       ],
+      [
+        {
+          "select": {
+            "active": true,
+            "id": true,
+            "name": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.tournament.findUnique": [
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -9220,6 +10518,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'defa
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -9258,6 +10571,19 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'defa
           },
         },
       ],
+      [
+        {
+          "select": {
+            "koBracketFormat": true,
+            "koGrandFinalMode": true,
+            "koTotalRounds": true,
+            "status": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
     ],
   },
   "keyOrder": [
@@ -9265,6 +10591,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'defa
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -9275,6 +10602,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'defa
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -9294,6 +10622,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'defa
       },
       {
         "averageRating": 1900,
+        "change": -2,
         "gamePoints": 5,
         "matchPoints": 4,
         "name": "SK Alpha",
@@ -9349,6 +10678,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'upTo
         ],
         "arity": 2,
       },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.round.findMany": [
       [
@@ -9451,6 +10801,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'upTo
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -9472,6 +10823,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'upTo
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -9517,6 +10883,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'upTo
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -9527,6 +10894,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'KNOCKOUT_TEAM' · 'upTo
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 1,
     "rows": [
       {
@@ -9621,6 +10989,25 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'catego
     "db.player.findMany": [
       [
         {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "select": {
             "birthDate": true,
             "id": true,
@@ -9646,6 +11033,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'catego
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -9684,6 +11134,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'catego
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -9705,6 +11156,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'catego
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -9720,6 +11186,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'catego
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -9731,6 +11198,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'catego
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -9803,6 +11271,34 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'defaul
         ],
         "arity": 2,
       },
+      {
+        "args": [
+          "t1",
+          1,
+        ],
+        "arity": 2,
+      },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.round.findMany": [
       [
@@ -9815,6 +11311,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'defaul
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -9853,6 +11412,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'defaul
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -9874,6 +11434,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'defaul
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -9889,6 +11464,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'defaul
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -9900,6 +11476,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'defaul
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -9987,6 +11564,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'upToRo
         "arity": 2,
       },
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -9998,6 +11596,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'upToRo
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -10036,6 +11697,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'upToRo
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -10057,6 +11719,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'upToRo
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -10072,6 +11749,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'upToRo
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -10083,6 +11761,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'ROUND_ROBIN' · 'upToRo
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 1,
     "rows": [
       {
@@ -10170,6 +11849,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'category A
         "arity": 2,
       },
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -10181,6 +11881,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'category A
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -10219,6 +11982,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'category A
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -10240,6 +12004,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'category A
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -10272,6 +12051,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'category A
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -10282,6 +12062,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'category A
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -10356,6 +12137,34 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'default' 1
         ],
         "arity": 2,
       },
+      {
+        "args": [
+          "t1",
+          1,
+        ],
+        "arity": 2,
+      },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.round.findMany": [
       [
@@ -10368,6 +12177,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'default' 1
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -10406,6 +12278,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'default' 1
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -10427,6 +12300,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'default' 1
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -10459,6 +12347,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'default' 1
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -10469,6 +12358,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'default' 1
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -10544,6 +12434,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'upToRound=
         "arity": 2,
       },
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -10555,6 +12466,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'upToRound=
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -10593,6 +12567,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'upToRound=
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -10614,6 +12589,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'upToRound=
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -10646,6 +12636,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'upToRound=
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -10656,6 +12647,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'RR_TEAM' · 'upToRound=
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 1,
     "rows": [
       {
@@ -10750,6 +12742,25 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'category AGE
     "db.player.findMany": [
       [
         {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "select": {
             "birthDate": true,
             "id": true,
@@ -10775,6 +12786,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'category AGE
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -10813,6 +12887,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'category AGE
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -10834,6 +12909,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'category AGE
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -10849,6 +12939,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'category AGE
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -10860,6 +12951,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'category AGE
   "snapshot": {
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -10932,6 +13024,34 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'default' 1`]
         ],
         "arity": 2,
       },
+      {
+        "args": [
+          "t1",
+          1,
+        ],
+        "arity": 2,
+      },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.round.findMany": [
       [
@@ -10944,6 +13064,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'default' 1`]
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -10982,6 +13165,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'default' 1`]
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -11003,6 +13187,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'default' 1`]
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -11018,6 +13217,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'default' 1`]
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -11029,6 +13229,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'default' 1`]
   "snapshot": {
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -11116,6 +13317,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'upToRound=1'
         "arity": 2,
       },
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -11127,6 +13349,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'upToRound=1'
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -11165,6 +13450,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'upToRound=1'
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -11186,6 +13472,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'upToRound=1'
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -11201,6 +13502,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'upToRound=1'
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -11212,6 +13514,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS' · 'upToRound=1'
   "snapshot": {
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 1,
     "rows": [
       {
@@ -11299,6 +13602,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'categor
         "arity": 2,
       },
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -11310,6 +13634,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'categor
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -11348,6 +13735,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'categor
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -11369,6 +13757,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'categor
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -11401,6 +13804,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'categor
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -11411,6 +13815,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'categor
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -11485,6 +13890,34 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'default
         ],
         "arity": 2,
       },
+      {
+        "args": [
+          "t1",
+          1,
+        ],
+        "arity": 2,
+      },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.round.findMany": [
       [
@@ -11497,6 +13930,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'default
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -11535,6 +14031,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'default
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -11556,6 +14053,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'default
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -11588,6 +14100,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'default
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -11598,6 +14111,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'default
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -11673,6 +14187,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'upToRou
         "arity": 2,
       },
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -11684,6 +14219,69 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'upToRou
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -11722,6 +14320,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'upToRou
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -11743,6 +14342,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'upToRou
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -11775,6 +14389,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'upToRou
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -11785,6 +14400,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'SWISS_TEAM' · 'upToRou
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": 1,
     "rows": [
       {
@@ -11855,9 +14471,112 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'category AGE (
       {
         "args": [
           "t1",
+          {
+            "upToRound": 2,
+          },
         ],
-        "arity": 1,
+        "arity": 2,
       },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
+    "db.round.findMany": [
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "roundNumber": true,
+          },
+          "where": {
+            "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -11892,6 +14611,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'category AGE (
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -11913,6 +14633,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'category AGE (
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -11928,6 +14663,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'category AGE (
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "groups",
     "updatedAt",
@@ -12016,6 +14752,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'category AGE (
       },
     ],
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "tournamentName": "Kiosk WAM",
     "tournamentType": "WAM",
     "updatedAt": "2026-03-15T12:00:00.000Z",
@@ -12031,9 +14768,121 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'default' 1`] =
       {
         "args": [
           "t1",
+          {
+            "upToRound": 2,
+          },
         ],
-        "arity": 1,
+        "arity": 2,
       },
+      {
+        "args": [
+          "t1",
+          {
+            "upToRound": 1,
+          },
+        ],
+        "arity": 2,
+      },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
+    "db.round.findMany": [
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "roundNumber": true,
+          },
+          "where": {
+            "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -12068,6 +14917,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'default' 1`] =
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -12089,6 +14939,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'default' 1`] =
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -12104,6 +14969,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'default' 1`] =
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "groups",
     "updatedAt",
@@ -12192,6 +15058,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'default' 1`] =
       },
     ],
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "tournamentName": "Kiosk WAM",
     "tournamentType": "WAM",
     "updatedAt": "2026-03-15T12:00:00.000Z",
@@ -12207,9 +15074,112 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'upToRound=1' 1
       {
         "args": [
           "t1",
+          {
+            "upToRound": 1,
+          },
         ],
-        "arity": 1,
+        "arity": 2,
       },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
+    "db.round.findMany": [
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "roundNumber": true,
+          },
+          "where": {
+            "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -12244,6 +15214,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'upToRound=1' 1
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -12265,6 +15236,21 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'upToRound=1' 1
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -12280,6 +15266,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'upToRound=1' 1
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "groups",
     "updatedAt",
@@ -12368,6 +15355,7 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'upToRound=1' 1
       },
     ],
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "tournamentName": "Kiosk WAM",
     "tournamentType": "WAM",
     "updatedAt": "2026-03-15T12:00:00.000Z",
@@ -12379,6 +15367,27 @@ exports[`getStandingsSnapshot — classic tournaments > 'WAM' · 'upToRound=1' 1
 exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT · no completed round 1`] = `
 {
   "calls": {
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -12428,6 +15437,7 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT · no completed
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -12449,6 +15459,21 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT · no completed
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -12464,6 +15489,7 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT · no completed
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -12474,6 +15500,7 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT · no completed
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": null,
     "rows": [],
     "tiebreakColumns": [],
@@ -12489,6 +15516,27 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT · no completed
 exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT_TEAM · no completed round 1`] = `
 {
   "calls": {
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -12538,6 +15586,7 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT_TEAM · no comp
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -12559,6 +15608,21 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT_TEAM · no comp
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -12591,6 +15655,7 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT_TEAM · no comp
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -12601,6 +15666,7 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT_TEAM · no comp
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": null,
     "rows": [],
     "tiebreakColumns": [],
@@ -12616,6 +15682,27 @@ exports[`getStandingsSnapshot — classic tournaments > KNOCKOUT_TEAM · no comp
 exports[`getStandingsSnapshot — classic tournaments > ROUND_ROBIN · no completed round 1`] = `
 {
   "calls": {
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -12627,6 +15714,69 @@ exports[`getStandingsSnapshot — classic tournaments > ROUND_ROBIN · no comple
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -12665,6 +15815,7 @@ exports[`getStandingsSnapshot — classic tournaments > ROUND_ROBIN · no comple
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -12686,6 +15837,21 @@ exports[`getStandingsSnapshot — classic tournaments > ROUND_ROBIN · no comple
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -12701,6 +15867,7 @@ exports[`getStandingsSnapshot — classic tournaments > ROUND_ROBIN · no comple
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -12711,6 +15878,7 @@ exports[`getStandingsSnapshot — classic tournaments > ROUND_ROBIN · no comple
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": null,
     "rows": [],
     "tiebreakColumns": [],
@@ -12726,6 +15894,27 @@ exports[`getStandingsSnapshot — classic tournaments > ROUND_ROBIN · no comple
 exports[`getStandingsSnapshot — classic tournaments > RR_TEAM · no completed round 1`] = `
 {
   "calls": {
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -12737,6 +15926,69 @@ exports[`getStandingsSnapshot — classic tournaments > RR_TEAM · no completed 
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -12775,6 +16027,7 @@ exports[`getStandingsSnapshot — classic tournaments > RR_TEAM · no completed 
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -12796,6 +16049,21 @@ exports[`getStandingsSnapshot — classic tournaments > RR_TEAM · no completed 
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -12828,6 +16096,7 @@ exports[`getStandingsSnapshot — classic tournaments > RR_TEAM · no completed 
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -12838,6 +16107,7 @@ exports[`getStandingsSnapshot — classic tournaments > RR_TEAM · no completed 
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": null,
     "rows": [],
     "tiebreakColumns": [],
@@ -12881,6 +16151,25 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING band 16
     "db.player.findMany": [
       [
         {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "select": {
             "birthDate": true,
             "id": true,
@@ -12906,6 +16195,69 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING band 16
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -12944,6 +16296,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING band 16
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -12965,6 +16318,21 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING band 16
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -12980,6 +16348,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING band 16
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -12991,6 +16360,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING band 16
   "snapshot": {
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -13055,6 +16425,25 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING under 2
     "db.player.findMany": [
       [
         {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "select": {
             "birthDate": true,
             "id": true,
@@ -13080,6 +16469,69 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING under 2
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -13118,6 +16570,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING under 2
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -13139,6 +16592,21 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING under 2
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -13154,6 +16622,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING under 2
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -13165,6 +16634,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'RATING under 2
   "snapshot": {
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -13268,6 +16738,27 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'category of an
         },
       ],
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -13279,6 +16770,69 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'category of an
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -13317,6 +16871,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'category of an
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -13338,6 +16893,21 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'category of an
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -13353,6 +16923,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'category of an
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -13364,6 +16935,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'category of an
   "snapshot": {
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -13467,6 +17039,27 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'unknown catego
         },
       ],
     ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -13478,6 +17071,69 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'unknown catego
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -13516,6 +17172,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'unknown catego
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -13537,6 +17194,21 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'unknown catego
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -13552,6 +17224,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'unknown catego
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -13563,6 +17236,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'unknown catego
   "snapshot": {
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 2,
     "rows": [
       {
@@ -13641,6 +17315,27 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · 'unknown catego
 exports[`getStandingsSnapshot — classic tournaments > SWISS · no completed round 1`] = `
 {
   "calls": {
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -13652,6 +17347,69 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · no completed ro
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -13690,6 +17448,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · no completed ro
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -13711,6 +17470,21 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · no completed ro
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -13726,6 +17500,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · no completed ro
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -13736,6 +17511,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · no completed ro
   "snapshot": {
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": null,
     "rows": [],
     "tiebreakColumns": [],
@@ -13751,6 +17527,27 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS · no completed ro
 exports[`getStandingsSnapshot — classic tournaments > SWISS_TEAM · no completed round 1`] = `
 {
   "calls": {
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
     "db.round.findMany": [
       [
         {
@@ -13762,6 +17559,69 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS_TEAM · no complet
           },
           "where": {
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -13800,6 +17660,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS_TEAM · no complet
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -13821,6 +17682,21 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS_TEAM · no complet
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -13853,6 +17729,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS_TEAM · no complet
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -13863,6 +17740,7 @@ exports[`getStandingsSnapshot — classic tournaments > SWISS_TEAM · no complet
   "snapshot": {
     "fideRatingType": "NONE",
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "round": null,
     "rows": [],
     "tiebreakColumns": [],
@@ -13882,9 +17760,110 @@ exports[`getStandingsSnapshot — classic tournaments > WAM · no completed roun
       {
         "args": [
           "t1",
+          {},
         ],
-        "arity": 1,
+        "arity": 2,
       },
+    ],
+    "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+    ],
+    "db.round.findMany": [
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "roundNumber": true,
+          },
+          "where": {
+            "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
+            "tournamentId": "t1",
+          },
+        },
+      ],
     ],
     "db.stage.findMany": [
       [
@@ -13919,6 +17898,7 @@ exports[`getStandingsSnapshot — classic tournaments > WAM · no completed roun
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -13940,6 +17920,21 @@ exports[`getStandingsSnapshot — classic tournaments > WAM · no completed roun
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -13955,6 +17950,7 @@ exports[`getStandingsSnapshot — classic tournaments > WAM · no completed roun
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "groups",
     "updatedAt",
@@ -14043,6 +18039,7 @@ exports[`getStandingsSnapshot — classic tournaments > WAM · no completed roun
       },
     ],
     "ratedFide": false,
+    "ratingHead": "NATIONAL",
     "tournamentName": "Kiosk WAM",
     "tournamentType": "WAM",
     "updatedAt": "2026-03-15T12:00:00.000Z",
@@ -14087,6 +18084,25 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → KNOCKOUT (act
       ],
     ],
     "db.player.findMany": [
+      [
+        {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
       [
         {
           "select": {
@@ -14216,6 +18232,7 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → KNOCKOUT (act
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -14237,6 +18254,21 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → KNOCKOUT (act
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -14265,6 +18297,7 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → KNOCKOUT (act
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -14281,6 +18314,7 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → KNOCKOUT (act
     "activeStageId": "s1",
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 3,
     "rows": [
       {
@@ -14400,6 +18434,25 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → ROUND_ROBIN (
     "db.player.findMany": [
       [
         {
+          "orderBy": {
+            "startingRank": "asc",
+          },
+          "select": {
+            "fideRatings": true,
+            "id": true,
+            "name": true,
+            "ratingInternational": true,
+            "ratingInternationalAtStart": true,
+            "ratingNational": true,
+            "ratingNationalAtStart": true,
+          },
+          "where": {
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
           "select": {
             "birthDate": true,
             "id": true,
@@ -14426,6 +18479,70 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → ROUND_ROBIN (
           "where": {
             "stageId": "s1",
             "status": "COMPLETED",
+            "tournamentId": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "orderBy": {
+            "roundNumber": "asc",
+          },
+          "select": {
+            "_count": {
+              "select": {
+                "pairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+                "teamPairings": {
+                  "where": {
+                    "isManual": false,
+                  },
+                },
+              },
+            },
+            "pairingSystem": true,
+            "pairings": {
+              "select": {
+                "blackPlayerId": true,
+                "encounterResults": true,
+                "id": true,
+                "result": true,
+                "whitePlayerId": true,
+              },
+            },
+            "roundNumber": true,
+            "stage": {
+              "select": {
+                "pairingSystem": true,
+              },
+            },
+            "status": true,
+            "teamPairings": {
+              "select": {
+                "awayTeamId": true,
+                "boardPairings": {
+                  "select": {
+                    "blackPlayerId": true,
+                    "id": true,
+                    "result": true,
+                    "whitePlayerId": true,
+                  },
+                },
+              },
+            },
+            "wamPhase": true,
+          },
+          "where": {
+            "stageId": "s1",
+            "status": {
+              "in": [
+                "PAIRED",
+                "IN_PROGRESS",
+              ],
+            },
             "tournamentId": "t1",
           },
         },
@@ -14492,6 +18609,7 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → ROUND_ROBIN (
       [
         {
           "select": {
+            "broadcastDelayMinutes": true,
             "chess960": true,
             "chess960Mode": true,
             "chess960Sp": true,
@@ -14513,6 +18631,21 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → ROUND_ROBIN (
             "relegationSlots": true,
             "remoteLeagueSeason": true,
             "rounds": true,
+            "rrMode": true,
+            "sortingDisplay": true,
+            "type": true,
+          },
+          "where": {
+            "id": "t1",
+          },
+        },
+      ],
+      [
+        {
+          "select": {
+            "fideRatingType": true,
+            "matchSections": true,
+            "roundPhases": true,
             "sortingDisplay": true,
             "type": true,
           },
@@ -14528,6 +18661,7 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → ROUND_ROBIN (
     "tournamentType",
     "ratedFide",
     "fideRatingType",
+    "ratingHead",
     "variant",
     "round",
     "totalRounds",
@@ -14544,6 +18678,7 @@ exports[`getStandingsSnapshot — multi-stage pipeline > SWISS → ROUND_ROBIN (
     "activeStageId": "s1",
     "fideRatingType": "STANDARD",
     "ratedFide": true,
+    "ratingHead": "NATIONAL",
     "round": 3,
     "rows": [
       {

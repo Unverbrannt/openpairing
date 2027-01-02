@@ -31,6 +31,8 @@ export interface PlannedPairing {
   gameFormat?: TimeControlType | null;
   gameTimeControl?: string | null;
   gameWeight?: number | null;
+  /** `Pairing.byeRequested`: who gave the bye, where the result does not say it. */
+  byeRequested?: boolean;
 }
 
 /** One BoardPairing row of a planned team match (`teamPairingId` added on write). */

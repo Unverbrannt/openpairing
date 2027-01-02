@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { addressMayTry } from "@/lib/address-limit";
@@ -69,6 +70,7 @@ export const PATCH = route<Params>(
     if (outcome.kind === "decided") return NextResponse.json({ error: t("registrationChangeDecided") }, { status: 409 });
 
     if (body.action === "withdraw" && registration.status !== "WAITLISTED") await fillFreedPlaces(tournament.id);
+    await keepStartingOrder(tournament.id);
     void notifyNewRegistration({ tournamentId: tournament.id, change: body.action, players: [{ name, club, fideCheck }], at: new Date() });
     return NextResponse.json({ status: body.action === "withdraw" ? "WITHDRAWN" : registration.status });
   },

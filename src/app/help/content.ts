@@ -1391,13 +1391,13 @@ export const contentDe: HelpContent = {
         {
           title: "Drei Quellen",
           content:
-            "Im Reiter 'Übertragung' richten Sie eine Live-Quelle ein: 'PGN-URL' (eine laufend aktualisierte PGN-Datei, wie sie DGT LiveChess, LiveChess Cloud oder Lichess-Übertragungen bereitstellen), 'PGN-Upload' (Datei bis 2 MB, erneutes Hochladen ersetzt die vorherigen Partien) oder 'DGT LiveChess' (direkte Verbindung zum LiveChess-Server im Saalnetz, mit 'Verbindung testen'). Das Abfrageintervall ist einstellbar.",
+            "Im Reiter 'Übertragung' richten Sie eine Live-Quelle ein: 'PGN-URL' (eine laufend aktualisierte PGN-Datei, wie sie DGT LiveChess, LiveChess Cloud oder Lichess-Übertragungen bereitstellen), 'PGN-Upload' (Datei bis 2 MB, erneutes Hochladen ersetzt die vorherigen Partien) oder 'DGT LiveChess' (Adresse aus LiveChess einfügen, zum Beispiel http://localhost:1982/liveviewer/index.html; läuft LiveChess auf Ihrem Computer, liest Ihr Browser die Partien, solange der Reiter geöffnet ist). Die Partien werden über die Spielernamen und bei Bedarf die Elo den Paarungen zugeordnet. Das Abfrageintervall ist einstellbar.",
           badges: ["PGN-URL", "PGN-Upload", "DGT"],
         },
         {
           title: "Relay für Cloud-Installationen",
           content:
-            "Läuft OpenPairing in der Cloud, kommt der Server nicht ins Saal-Netzwerk. Dann starten Sie auf dem Turnier-Laptop das mitgelieferte Relay-Skript (scripts/broadcast-relay.ts) mit LiveChess-Adresse, Ingest-URL und dem beim Anlegen der Quelle angezeigten Token; es schiebt die Partien nach außen.",
+            "Läuft OpenPairing in der Cloud und soll kein Browser geöffnet bleiben, starten Sie auf dem Turnier-Laptop das mitgelieferte Relay-Skript (scripts/broadcast-relay.ts) mit LiveChess-Adresse, Ingest-URL und dem beim Anlegen der Quelle angezeigten Token; es schiebt die Partien nach außen.",
           badges: ["Relay", "Token"],
         },
         {
@@ -3350,13 +3350,13 @@ export const contentEn: HelpContent = {
         {
           title: "Three source kinds",
           content:
-            "The 'Broadcast' tab is where you set up a live source: 'PGN URL' (a continuously updated PGN file as published by DGT LiveChess, LiveChess Cloud or Lichess broadcasts), 'PGN upload' (a file up to 2 MB; re-uploading replaces the previous games) or 'DGT LiveChess' (a direct connection to the LiveChess server on the venue network, with a 'test connection' button). The polling interval is configurable.",
+            "The 'Broadcast' tab is where you set up a live source: 'PGN URL' (a continuously updated PGN file as published by DGT LiveChess, LiveChess Cloud or Lichess broadcasts), 'PGN upload' (a file up to 2 MB; re-uploading replaces the previous games) or 'DGT LiveChess' (paste the address from LiveChess, for example http://localhost:1982/liveviewer/index.html; if LiveChess runs on your computer, your browser reads the games while the tab is open). Games are matched to the pairings by the players' names and, where needed, their Elo. The polling interval is configurable.",
           badges: ["PGN URL", "PGN upload", "DGT"],
         },
         {
           title: "Relay for cloud installations",
           content:
-            "If OpenPairing runs in the cloud it cannot reach the venue network. In that case run the bundled relay script (scripts/broadcast-relay.ts) on the tournament laptop with the LiveChess address, the ingest URL and the token shown when the source was created; it pushes the games outward.",
+            "If OpenPairing runs in the cloud and no browser is to stay open, run the bundled relay script (scripts/broadcast-relay.ts) on the tournament laptop with the LiveChess address, the ingest URL and the token shown when the source was created; it pushes the games outward.",
           badges: ["Relay", "Token"],
         },
         {

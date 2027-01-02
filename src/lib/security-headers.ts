@@ -15,13 +15,19 @@
  * Exported as a plain array (not a function) so it can be unit-tested
  * deterministically without bootstrapping the Next config pipeline.
  */
+/**
+ * The arbiter's browser reads a DGT LiveChess running on the arbiter's own
+ * computer (src/lib/broadcast/livechess). Nothing outside that computer.
+ */
+const THIS_COMPUTER = ["http", "ws"].flatMap((scheme) => [`${scheme}://localhost:*`, `${scheme}://127.0.0.1:*`]).join(" ");
+
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self' ${THIS_COMPUTER}`,
   "frame-src 'self' https:",
   "frame-ancestors 'self'",
   "object-src 'none'",

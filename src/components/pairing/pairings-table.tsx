@@ -1,6 +1,7 @@
 "use client";
 
 import { compareWamGroupNames } from "@/lib/wam/group-order";
+import { AutoEntered } from "./auto-entered";
 import { Tag } from "@/components/board-grid/tag";
 import {
   Select,
@@ -59,7 +60,7 @@ function PairingsTableBody({
   onSwapColors?: (pairingId: string) => void;
   /** Puts a pairing on another board; omitted → the number is plain text. */
   onMoveBoard?: (pairingId: string, board: number) => unknown;
-  labels: { bye: string; white: string; result: string; black: string; swapColors: string; scoreBefore: string };
+  labels: { bye: string; byeOf?: (row: PairingData) => string; white: string; result: string; black: string; swapColors: string; scoreBefore: string };
   /** GAME mode: render a per-game SP chip (+ override while not completed). */
   chess960Game?: { tournamentId: string; roundNumber: number; onUpdated: () => void } | null;
   /** Read-only viewer: results render as plain text, no override controls. */
@@ -96,6 +97,7 @@ function PairingsTableBody({
                   </Tag>
                 </span>
               )}
+              <AutoEntered game={pairing.broadcastGame} />
             </td>
             <td className="cell-white" data-label={labels.white} style={{ fontWeight: 500 }}>
               <PlayerName id={pairing.whitePlayer.id} name={pairing.whitePlayer.name} />
@@ -160,7 +162,7 @@ function PairingsTableBody({
             </td>
             <td className="cell-black" data-label={labels.black}>
               {isBye ? (
-                <span style={{ color: "var(--bg-muted)" }}>{labels.bye}</span>
+                <span style={{ color: "var(--bg-muted)" }}>{labels.byeOf?.(pairing) ?? labels.bye}</span>
               ) : (
                 <>
                   <span style={{ fontWeight: 500 }}><PlayerName id={pairing.blackPlayer!.id} name={pairing.blackPlayer!.name} /></span>
@@ -202,7 +204,7 @@ export function PairingsTable({
   onSwapColors?: (pairingId: string) => void;
   /** Puts a pairing on another board; omitted → the number is plain text. */
   onMoveBoard?: (pairingId: string, board: number) => unknown;
-  labels: { bd: string; white: string; result: string; black: string; bye: string; group: string; swapColors: string; scoreBefore: string };
+  labels: { bd: string; white: string; result: string; black: string; bye: string; byeOf?: (row: PairingData) => string; group: string; swapColors: string; scoreBefore: string };
   chess960Game?: { tournamentId: string; roundNumber: number; onUpdated: () => void } | null;
   readOnly?: boolean;
   scoresBefore?: Record<string, number>;

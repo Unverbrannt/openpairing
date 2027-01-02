@@ -4,7 +4,7 @@ import type { KioskPairingRowIndividual, KioskPairingRowTeam, KioskPairingsSnaps
 
 export type ProjectorRow =
   | { kind: "group"; id: string; name: string }
-  | { kind: "pairing"; id: string; board: number; white: string; black: string | null; result: string | null; note?: string };
+  | { kind: "pairing"; id: string; board: number; white: string; black: string | null; result: string | null; note?: string; bye?: { result: string; byeRequested?: boolean } };
 
 const RESULT: Record<string, string> = {
   WHITE_WIN: "1:0",
@@ -29,7 +29,7 @@ const totalText = (total: readonly [number, number], separator: string) => total
 
 function pairingRow(p: MatchRow<KioskPairingRowIndividual>, separator: string, label: FormatLabel): ProjectorRow {
   const result = p.total !== undefined ? p.total && totalText(p.total, separator) : p.encounterScore ? decimalScore(p.encounterScore, separator) : (RESULT[p.result] ?? null);
-  return { kind: "pairing", id: p.id, board: p.boardNumber, white: p.whitePlayer.name, black: p.blackPlayer?.name ?? null, result: p.blackPlayer ? result : null, ...(p.total === undefined ? noteOf(p, label) : {}) };
+  return { kind: "pairing", id: p.id, board: p.boardNumber, white: p.whitePlayer.name, black: p.blackPlayer?.name ?? null, ...(p.blackPlayer ? {} : { bye: { result: p.result, byeRequested: p.byeRequested } }), result: p.blackPlayer ? result : null, ...(p.total === undefined ? noteOf(p, label) : {}) };
 }
 
 function teamRow(m: MatchRow<KioskPairingRowTeam>, index: number, separator: string, label: FormatLabel): ProjectorRow {

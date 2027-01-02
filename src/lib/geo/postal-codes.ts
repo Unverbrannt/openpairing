@@ -52,3 +52,8 @@ export function tournamentPoint(t: { latitude: number | null; longitude: number 
   const written = [...(t.location ?? "").matchAll(/(?<!\d)\d{5}(?!\d)/g)].map((m) => findPostalCode(m[0])).filter((p) => p !== null);
   return written.at(-1) ?? null;
 }
+
+let outline: [number, number][] | null = null;
+/** Germany as a coarse grid of dots: every cell with a postal code in it. For small maps without map data. */
+export const outlineOfGermany = (): [number, number][] =>
+  (outline ??= [...new Set([...places().values()].map((p) => `${Math.round(p.lat * 5) / 5};${Math.round(p.lng * 3.2) / 3.2}`))].map((cell) => cell.split(";").map(Number) as [number, number]));

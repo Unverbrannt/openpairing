@@ -29,7 +29,7 @@ describe("broadcastSourceSchema", () => {
     ).toBe(false);
   });
 
-  it("clamps pollSeconds to 5..120", () => {
+  it("pollSeconds: 0.5 to 120; 0 = as fast as possible", () => {
     const ok = (pollSeconds: number) =>
       broadcastSourceSchema.safeParse({
         kind: "PGN_URL",
@@ -38,9 +38,11 @@ describe("broadcastSourceSchema", () => {
       }).success;
     expect(ok(5)).toBe(true);
     expect(ok(120)).toBe(true);
-    expect(ok(4)).toBe(false);
+    expect(ok(0.5)).toBe(true);
+    expect(ok(0)).toBe(true);
+    expect(ok(0.2)).toBe(false);
     expect(ok(121)).toBe(false);
-    expect(ok(10.5)).toBe(false);
+    expect(ok(10.5)).toBe(true);
   });
 
   it("validates the board mapping", () => {

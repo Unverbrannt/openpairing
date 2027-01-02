@@ -29,6 +29,7 @@ import { requiredFields } from "@/lib/registration/requirements";
 import { countEntrants, loadStageLock, registrationState } from "@/lib/registration/state";
 import { generateToken, hashToken } from "@/lib/magic-link";
 import { lockTournamentRow } from "@/lib/rounds/lock";
+import { refusedRegistrationBye } from "@/lib/byes/store";
 import { feeSettings, quoteFee } from "@/lib/fees/tiers";
 import { loadWaiting, nextWaitlistPosition, noteWaitlist } from "@/lib/registration/waitlist";
 
@@ -129,6 +130,12 @@ export const POST = route<Params>(
         { error: t("privacyMustBeAccepted") },
         { status: 400 }
       );
+    }
+
+    const wrongBye = await refusedRegistrationBye(tournament, playersData.players);
+    if (wrongBye) {
+      const tb = await getTranslations("byes");
+      return NextResponse.json({ error: `${tb("round", { round: wrongBye.round })}: ${tb(`refusal.${wrongBye.reason}`)}` }, { status: 409 });
     }
 
     const required = await checkRequirements(playersData.players, requiredFields(tournament.registrationRequiredFields));

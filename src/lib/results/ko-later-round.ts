@@ -253,12 +253,12 @@ async function changeSeatsInLaterRounds(
       blackPlayerId: true,
       result: true,
       onlineGame: { select: { id: true } },
-      broadcastGame: { select: { id: true } },
+      broadcastGames: { select: { id: true } },
       _count: { select: { resultSubmissions: true } },
     },
   });
   const untouched = games.every(
-    (g) => g.blackPlayerId === null || (g.result === "NOT_PLAYED" && !g.onlineGame && !g.broadcastGame && g._count.resultSubmissions === 0),
+    (g) => g.blackPlayerId === null || (g.result === "NOT_PLAYED" && !g.onlineGame && g.broadcastGames.length === 0 && g._count.resultSubmissions === 0),
   );
   if (!untouched) return false;
   for (const g of games) {

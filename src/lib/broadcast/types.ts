@@ -3,6 +3,8 @@
 // PGN poller (Part A) and the LiveChess adapter (Part B) stay interchangeable
 // sources. Plan: docs/plans/live-game-broadcast.md
 
+import type { BoardState } from "./phase";
+
 export interface ParsedGame {
   /** Raw PGN tag pairs as they appeared in the source. */
   tags: Record<string, string>;
@@ -10,7 +12,7 @@ export interface ParsedGame {
   venueBoard: number | null;
   whiteName: string | null;
   blackName: string | null;
-  /** Decisive/drawn result from tag or termination token; null while ongoing ("*"). */
+  /** The result from tag or termination token, else from mate or stalemate on the board; null while ongoing ("*"). */
   resultTag: "1-0" | "0-1" | "1/2-1/2" | null;
   /** Legal mainline SAN moves (normalized by replay; truncated at first illegal move). */
   sanMoves: string[];
@@ -30,6 +32,8 @@ export interface ParsedGame {
   blackClockSec: number | null;
   /** Normalized PGN (tags + movetext incl. comments) for storage/diffing. */
   pgn: string;
+  /** What the source says of the board (phase.ts). */
+  boardState: BoardState | null;
   /** Non-fatal parse problem to surface in the arbiter UI (e.g. illegal move). */
   error: string | null;
 }
@@ -45,8 +49,20 @@ export interface CandidatePairing {
   whiteName: string;
   /** null for byes — bye candidates are never matched. */
   blackName: string | null;
+  /** FIDE IDs, where known: they come before the names. */
+  whiteFideId?: string;
+  blackFideId?: string;
+  /** The ratings known here (national, FIDE; now and at the start): they help where a name does not settle it. */
+  whiteElos?: number[];
+  blackElos?: number[];
   /** Has a result: of several games on one board (a knockout match) an open one is tried first. */
   decided?: boolean;
+  /** That result as a PGN tag; null when PGN has none for it. */
+  resultTag?: ParsedGame["resultTag"];
+  /** The same for every game these two players have in the round. */
+  matchKey?: string;
+  /** Which of these games it is; only set where there are several. */
+  gameNo?: number;
   /** Expected Chess960 start (resolved from tournament/round/pairing), if any. */
   chess960Sp?: number | null;
 }
@@ -60,14 +76,14 @@ export interface BoardMapping {
   manual?: Record<string, string>;
 }
 
-export type MatchVia = "manual" | "board" | "names";
+export type MatchVia = "manual" | "fide" | "board" | "names";
 
 export type UnmatchedReason =
   | "no-board-or-names" // game carries neither a usable Board tag nor player names
   | "no-candidate" // nothing to match against (board out of range, names unknown)
   | "ambiguous-names" // multiple candidates fit the names equally well
   | "board-name-conflict" // Board tag points at a pairing whose players both disagree
-  | "colors-reversed" // names fit exactly one pairing but with colors swapped
+  | "colors-reversed" // the players fit a pairing but with colors swapped
   | "duplicate-venue-board" // two source games claim the same venue board
   | "pairing-already-matched"; // another game in this batch already claimed the pairing
 
@@ -78,6 +94,8 @@ export interface MatchResult {
   pairingId: string | null;
   via: MatchVia | null;
   reason: UnmatchedReason | null;
+  /** The ids of the other games the two players have in the round (a match, an encounter). */
+  siblings?: string[];
   /** Non-fatal flags, e.g. "chess960-sp-mismatch" (shown as lastError in the UI). */
   warnings: string[];
 }

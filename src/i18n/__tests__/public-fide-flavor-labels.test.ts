@@ -15,31 +15,26 @@ const KEY_EXPECTATIONS = {
     FIDE_RAPID: { de: "Rapid", en: "Rapid" },
     FIDE_BLITZ: { de: "Blitz", en: "Blitz" },
   },
-  // Long-form rating column header — public standings + pairings + kiosk standings.
+  // The list's own name over every rating column (docs/plans/profile-broadcast-statistics.md, 3.2).
   ratingHeaderFide: {
-    FIDE_STANDARD: { de: "Standard-Elo", en: "Standard Elo" },
-    FIDE_RAPID: { de: "Rapid-Elo", en: "Rapid Elo" },
-    FIDE_BLITZ: { de: "Blitz-Elo", en: "Blitz Elo" },
+    FIDE_STANDARD: { de: "FIDE Standard", en: "FIDE Standard" },
+    FIDE_RAPID: { de: "FIDE Rapid", en: "FIDE Rapid" },
+    FIDE_BLITZ: { de: "FIDE Blitz", en: "FIDE Blitz" },
   },
-  // Short rating header for narrow tables (crosstable). Stays compact even
-  // with a flavour suffix.
   ratingHeaderShortFide: {
-    FIDE_STANDARD: { de: "Std", en: "Std" },
-    FIDE_RAPID: { de: "Rapid", en: "Rapid" },
-    FIDE_BLITZ: { de: "Blitz", en: "Blitz" },
+    FIDE_STANDARD: { de: "FIDE Standard", en: "FIDE Standard" },
+    FIDE_RAPID: { de: "FIDE Rapid", en: "FIDE Rapid" },
+    FIDE_BLITZ: { de: "FIDE Blitz", en: "FIDE Blitz" },
   },
-  // Team average rating column.
   avgRatingHeaderShortFide: {
-    FIDE_STANDARD: { de: "Ø Std", en: "Ø Std" },
-    FIDE_RAPID: { de: "Ø Rapid", en: "Ø Rapid" },
-    FIDE_BLITZ: { de: "Ø Blitz", en: "Ø Blitz" },
+    FIDE_STANDARD: { de: "Ø FIDE Standard", en: "Ø FIDE Standard" },
+    FIDE_RAPID: { de: "Ø FIDE Rapid", en: "Ø FIDE Rapid" },
+    FIDE_BLITZ: { de: "Ø FIDE Blitz", en: "Ø FIDE Blitz" },
   },
-  // Players page splits the rating into Int / Nat columns; only the Int one
-  // picks up the FIDE flavour (DWZ has no Rapid/Blitz variant).
   intRatingHeaderFide: {
-    FIDE_STANDARD: { de: "Wtg Int", en: "Int Rtg" },
-    FIDE_RAPID: { de: "Wtg Int (Rapid)", en: "Int Rtg (Rapid)" },
-    FIDE_BLITZ: { de: "Wtg Int (Blitz)", en: "Int Rtg (Blitz)" },
+    FIDE_STANDARD: { de: "FIDE Standard", en: "FIDE Standard" },
+    FIDE_RAPID: { de: "FIDE Rapid", en: "FIDE Rapid" },
+    FIDE_BLITZ: { de: "FIDE Blitz", en: "FIDE Blitz" },
   },
 } as const;
 
@@ -49,7 +44,7 @@ const NON_FIDE_FALLBACK = {
   ratingHeaderFide: { de: "Wertung", en: "Rating" },
   ratingHeaderShortFide: { de: "Wtg", en: "Rtg" },
   avgRatingHeaderShortFide: { de: "Ø Wtg", en: "Ø Rtg" },
-  intRatingHeaderFide: { de: "Wtg Int", en: "Int Rtg" },
+  intRatingHeaderFide: { de: "FIDE Standard", en: "FIDE Standard" },
 };
 
 function translatorFor(locale: "de" | "en") {

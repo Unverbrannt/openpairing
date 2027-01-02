@@ -1,3 +1,4 @@
+import { offersByes } from "@/lib/byes/rules";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PublicTournamentChrome } from "@/components/public/public-tournament-chrome";
@@ -54,6 +55,7 @@ export default async function ManageRegistrationPage({ params, searchParams }: P
               currency={tournament.prizeCurrency}
               required={requiredFields(tournament.registrationRequiredFields)}
               schoolTournament={tournament.isSchoolTournament}
+              byes={offersByes(tournament)}
             />
           ) : (
             <div className="bg-empty">

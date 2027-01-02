@@ -14,6 +14,7 @@ function makeGame(partial: Partial<ParsedGame>): ParsedGame {
     startFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     currentFen: "fen-after-e4",
     chess960Sp: 518,
+    boardState: null,
     whiteClockSec: 5400,
     blackClockSec: 5400,
     pgn: '[White "Anderson, Paul"]\n[Black "Bergmann, Klara"]\n[Result "*"]\n\n1. e4 *',

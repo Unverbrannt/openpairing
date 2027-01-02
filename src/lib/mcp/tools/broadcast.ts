@@ -82,7 +82,7 @@ export const tools: ToolDefinition[] = [
     name: "list_broadcast_sources",
     title: "List broadcast sources",
     description:
-      "Live-broadcast sources of a tournament (PGN_URL polling, LIVECHESS, PGN_UPLOAD): kind, status (ACTIVE/PAUSED/ERROR), url, pollSeconds, round scope, board mapping, suggestResults, last poll/error. Any tournament type. Read-only.",
+      "Live-broadcast sources of a tournament (PGN_URL polling, LIVECHESS, PGN_UPLOAD, LOCAL_FOLDER = a folder on the arbiter's computer, pushed by their browser): kind, status (ACTIVE/PAUSED/ERROR), url, pollSeconds, round scope, board mapping, suggestResults, last poll/error. Any tournament type. Read-only.",
     group: "broadcast",
     profile: "full",
     tier: "read",
@@ -95,7 +95,7 @@ export const tools: ToolDefinition[] = [
     name: "create_broadcast_source",
     title: "Create broadcast source",
     description:
-      "Add a broadcast source: PGN_URL (http(s) URL polled every pollSeconds) or LIVECHESS (ws:// address or host:port; the response carries the venue-relay ingest token ONCE). roundId null = whole tournament. suggestResults routes result tags to the result-submission queue. Any type.",
+      "Add a broadcast source: PGN_URL (http(s) URL polled every pollSeconds) or LIVECHESS (DGT LiveChess: host:port, its viewer or web service URL; localhost = read by the arbiter's browser; the response has the relay ingest token ONCE). roundId null = whole tournament. suggestResults routes result tags to the result-submission queue. Any type.",
     group: "broadcast",
     profile: "full",
     tier: "write",
@@ -153,7 +153,7 @@ export const tools: ToolDefinition[] = [
     name: "match_broadcast_game",
     title: "Match broadcast game",
     description:
-      "Link an ingested game to a pairing of the same round: pairingId (individual types) or boardPairingId (team types), never both; both null clears the link. The arbiter link is sticky across re-ingests. 409 when the pairing is already linked.",
+      "Link an ingested game to a pairing of the same round: pairingId (individual types) or boardPairingId (team types), never both; both null clears the link. gameNo = the game of an encounter with several games per pairing (default 1). The arbiter link is sticky across re-ingests. 409 when the pairing is already linked.",
     group: "broadcast",
     profile: "full",
     tier: "write",
@@ -167,7 +167,7 @@ export const tools: ToolDefinition[] = [
     name: "test_broadcast_connection",
     title: "Test broadcast connection",
     description:
-      "Try to reach a DGT LiveChess address (ws(s):// URL or host:port, 5 s timeout) without saving anything; returns the connection result. Rate-limited.",
+      "Try to reach a DGT LiveChess address (as in create_broadcast_source, 5 s timeout) from the server without saving anything; returns the connection result. Rate-limited.",
     group: "broadcast",
     profile: "full",
     tier: "write",

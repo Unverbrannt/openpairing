@@ -1,3 +1,4 @@
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -53,7 +54,7 @@ export default async function PrintPage({ params, searchParams }: Props) {
   if (view === "match" && tournament.isMatch) {
     return (
       <MatchSheet tournamentName={tournament.name}>
-        <PublicMatchView match={publicMatchOf(await loadPublicBracket(id))} />
+        <PublicMatchView match={publicMatchOf(await loadPublicBracket(id, undefined, LIVE_VIEW))} />
       </MatchSheet>
     );
   }

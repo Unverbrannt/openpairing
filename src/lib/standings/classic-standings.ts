@@ -30,6 +30,7 @@ import { calculateWamStandings } from "@/lib/wam/wam-calculator";
 import { calculateKoStandings, calculateTeamKoStandings } from "@/lib/knockout/ko-calculator";
 import { assertNever, getStandingsCategory } from "@/lib/tournament-types";
 import type { TournamentType } from "@/generated/prisma/client";
+import type { LiveScope } from "./live-rounds";
 import type { StandingsResult } from "@/lib/tiebreak/types";
 import type { TeamStandingsResult } from "@/lib/tiebreak/team-types";
 import type { WamStandingsResult } from "@/lib/wam/wam-calculator";
@@ -52,6 +53,8 @@ export interface ClassicStandingsOptions {
    * called with `(id)` alone.
    */
   round?: number;
+  /** The table as it stands now (`live-rounds.ts`); the knockout rankings have none. */
+  live?: LiveScope;
 }
 
 /**
@@ -79,9 +82,9 @@ export async function loadClassicStandings(
       return {
         category,
         standings:
-          options.round === undefined
+          options.round === undefined && !options.live
             ? await calculateWamStandings(tournamentId)
-            : await calculateWamStandings(tournamentId, { upToRound: options.round }),
+            : await calculateWamStandings(tournamentId, { upToRound: options.round, ...(options.live ? { live: options.live } : {}) }),
       };
     case "ko":
       return { category, standings: await calculateKoStandings(tournamentId) };
@@ -90,12 +93,12 @@ export async function loadClassicStandings(
     case "team":
       return {
         category,
-        standings: await calculateTeamStandings(tournamentId, options.round),
+        standings: await (options.live ? calculateTeamStandings(tournamentId, options.round, { live: options.live }) : calculateTeamStandings(tournamentId, options.round)),
       };
     case "individual":
       return {
         category,
-        standings: await calculateStandings(tournamentId, options.round),
+        standings: await (options.live ? calculateStandings(tournamentId, options.round, { live: options.live }) : calculateStandings(tournamentId, options.round)),
       };
     default:
       return assertNever(category, "standings category");

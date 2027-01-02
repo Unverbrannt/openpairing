@@ -1,3 +1,4 @@
+import { requestedByeResults } from "@/lib/byes/store";
 import { stampRoundPhase } from "@/lib/match-format/stamp";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -233,7 +234,7 @@ export async function planSwissKeepPaired(args: {
 
   const keptById = new Map(selection.keptRows.map((r) => [r.id, r]));
   const byeResult = allocatedByeResult(tournament);
-  const requestedByeResult = getByeResult(tournament.pointsForRequestedBye);
+  const requestedByeResult = await requestedByeResults(db, tournament, roundNumber, selection.requestedByePlayerIds);
 
   // The statements of the rebuild, and the round as it will look afterwards.
   const ops: KeepPairedOp[] = [];
@@ -280,7 +281,8 @@ export async function planSwissKeepPaired(args: {
                 boardNumber: board.boardNumber,
                 whitePlayerId: board.playerId,
                 blackPlayerId: null,
-                result: board.kind === "bye" ? byeResult : requestedByeResult,
+                result: board.kind === "bye" ? byeResult : requestedByeResult(board.playerId),
+                ...(board.kind === "requestedBye" ? { byeRequested: true } : byeResult === "BYE" ? {} : { byeRequested: false }),
                 isManual: false,
               };
         ops.push({ op: "create", data });

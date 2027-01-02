@@ -1,0 +1,21 @@
+{"from":"client","message":{"id":1,"call":"session","param":{"uuid":"00000000-0000-4000-8000-000000000001"}}}
+{"from":"livechess","message":{"response":"call","id":1,"param":1798896034101,"time":1798896034101}}
+{"from":"client","message":{"id":2,"call":"tournaments","param":{}}}
+{"from":"livechess","message":{"response":"call","id":2,"param":[{"uuid":"bfee6f27-9233-4ed1-af9d-fc5c0db2edab","description":"new tournament description","rounds":7}],"time":1798896034102}}
+{"from":"client","message":{"id":3,"call":"round","param":{"uuid":"bfee6f27-9233-4ed1-af9d-fc5c0db2edab","nr":0}}}
+{"from":"livechess","message":{"response":"call","id":3,"param":{"nr":1,"date":null,"pairings":[{"nr":1,"uuid":"be907ecd-12f0-4aaa-be13-f37b27f51c8c","white":{"fname":"Anna","mname":null,"lname":"Weiss","title":null,"federation":null,"gender":null,"fideid":null},"black":{"fname":"Ben","mname":null,"lname":"Schwarz","title":null,"federation":null,"gender":null,"fideid":null},"live":true,"result":null}]},"time":1798896034102}}
+{"from":"client","message":{"id":4,"call":"round","param":{"uuid":"bfee6f27-9233-4ed1-af9d-fc5c0db2edab","nr":1}}}
+{"from":"livechess","message":{"response":"call","id":4,"param":{"nr":2,"date":null,"pairings":[]},"time":1798896034102}}
+{"from":"client","message":{"id":5,"call":"round","param":{"uuid":"bfee6f27-9233-4ed1-af9d-fc5c0db2edab","nr":2}}}
+{"from":"livechess","message":{"response":"call","id":5,"param":{"nr":3,"date":null,"pairings":[]},"time":1798896034103}}
+{"from":"client","message":{"id":6,"call":"round","param":{"uuid":"bfee6f27-9233-4ed1-af9d-fc5c0db2edab","nr":3}}}
+{"from":"livechess","message":{"response":"call","id":6,"param":{"nr":4,"date":null,"pairings":[]},"time":1798896034103}}
+{"from":"client","message":{"id":7,"call":"round","param":{"uuid":"bfee6f27-9233-4ed1-af9d-fc5c0db2edab","nr":4}}}
+{"from":"livechess","message":{"response":"call","id":7,"param":{"nr":5,"date":null,"pairings":[]},"time":1798896034103}}
+{"from":"client","message":{"id":8,"call":"round","param":{"uuid":"bfee6f27-9233-4ed1-af9d-fc5c0db2edab","nr":5}}}
+{"from":"livechess","message":{"response":"call","id":8,"param":{"nr":6,"date":null,"pairings":[]},"time":1798896034104}}
+{"from":"client","message":{"id":9,"call":"round","param":{"uuid":"bfee6f27-9233-4ed1-af9d-fc5c0db2edab","nr":6}}}
+{"from":"livechess","message":{"response":"call","id":9,"param":{"nr":7,"date":null,"pairings":[]},"time":1798896034104}}
+{"from":"client","message":{"id":10,"call":"subscribe","param":{"feed":"livegame","id":0,"param":{"uuids":["be907ecd-12f0-4aaa-be13-f37b27f51c8c"]}}}}
+{"from":"livechess","message":{"response":"call","id":10,"param":null,"time":1798896034105}}
+{"from":"livechess","message":{"response":"feed","id":0,"param":[{"title":"Test","nr":1,"uuid":"be907ecd-12f0-4aaa-be13-f37b27f51c8c","white":{"fname":"Anna","mname":null,"lname":"Weiss","title":null,"federation":null,"gender":null,"fideid":null},"black":{"fname":"Ben","mname":null,"lname":"Schwarz","title":null,"federation":null,"gender":null,"fideid":null},"live":true,"chess960":518,"result":null,"comment":null,"clock":null,"moves":["e4","e5","Nf3","Nc6"]}],"time":1798896034105}}

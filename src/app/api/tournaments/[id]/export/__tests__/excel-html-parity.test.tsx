@@ -268,6 +268,9 @@ async function renderExcel(fixture: Fixture, search: Search): Promise<ExcelOut> 
 /** Empty-cell placeholders are presentation: "—" (HTML), "bye" (both), "". */
 function cell(value: string): string {
   const v = value.trim();
+  // The page's words come from the key-only translations of the tests.
+  if (v === "pairing.bye") return "bye";
+  if (v.startsWith("byes.label") || v.startsWith("requested bye")) return "requested bye";
   return v === "—" || v === "—" ? "" : v;
 }
 
@@ -565,7 +568,7 @@ const PAIRING_ALIAS = { Bd: "Board" };
 const RESULT_ALIAS = { Bd: "Board" };
 /** Norm list: an unrated player's FIDE rating is blank in HTML, 0 in Excel. */
 const NORM_UNRATED = (t: Table) => {
-  const c = t.cols.indexOf("Rating");
+  const c = t.cols.findIndex((h) => h === "Rating" || h.startsWith("FIDE "));
   t.rows = t.rows.map((r) => r.map((v, j) => (j === c && v === "0" ? "" : v)));
   return t;
 };

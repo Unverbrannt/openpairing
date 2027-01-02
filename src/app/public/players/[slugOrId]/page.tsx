@@ -60,7 +60,8 @@ import { EmbedSnippet } from "@/components/profile/embed-snippet";
 import { ProfileGames } from "@/components/profile/profile-games";
 import { ProfileTabs, readProfileTab } from "@/components/profile/profile-tabs";
 import { ProfileTournaments } from "@/components/profile/profile-tournaments";
-import { BadgesWall } from "@/components/profile/badges-wall";
+import { ProfileStatistics } from "@/components/profile/profile-statistics";
+import { profileView } from "@/lib/profile/audience";
 import { profileBadgesShown } from "@/lib/badges/display";
 
 export const dynamic = "force-dynamic";
@@ -153,6 +154,8 @@ export default async function PlayerProfilePage({ params, searchParams }: PagePr
       : [];
   // Claimed profiles with a real identity key only (not an email hash).
   const wallBadges = profileBadgesShown({ profileKey, claimed }, badges);
+
+  const view = await profileView(profileKey);
 
   // Career data: chronological DWZ series + per-game lifetime stats. A
   // rating-list profile has no games here, so skip the work entirely.
@@ -336,7 +339,7 @@ export default async function PlayerProfilePage({ params, searchParams }: PagePr
       wins: totalWins,
       draws: totalDraws,
     },
-  });
+  }).filter((tile) => view.stats || !["games", "wins", "winRate"].includes(tile.id)); // kept to themselves by the player
 
   const initials = initialsOf(displayName);
 
@@ -515,7 +518,7 @@ export default async function PlayerProfilePage({ params, searchParams }: PagePr
 
       <ProfileTabs path={`/public/players/${slugOrId}`} active={tab} />
       {tab === "tournaments" && <ProfileTournaments path={`/public/players/${slugOrId}`} tournaments={tournaments} page={query.page} />}
-      {tab === "games" && <ProfileGames path={`/public/players/${slugOrId}`} apiPath={`/api/public/players/${slugOrId}`} profileKey={profileKey} query={query} />}
+      {tab === "games" && <ProfileGames path={`/public/players/${slugOrId}`} apiPath={`/api/public/players/${slugOrId}`} profileKey={profileKey} view={view} query={query} />}
 
       {tab === "statistics" && (
         <>
@@ -575,14 +578,17 @@ export default async function PlayerProfilePage({ params, searchParams }: PagePr
             </div>
           )}
 
-          {/* Badges */}
-          {wallBadges.length > 0 && (
-            <section style={{ padding: "20px 32px 0" }}>
-              <h2 className="bg-h3 acc" style={{ marginBottom: 10 }}>
-                {t("badges")}
-              </h2>
-              <BadgesWall badges={wallBadges} tournaments={tournaments} />
-            </section>
+          {!isRatingList && (
+            <ProfileStatistics
+              path={`/public/players/${slugOrId}`}
+              apiPath={`/api/public/players/${slugOrId}`}
+              profileKey={profileKey}
+              view={view}
+              ids={historyKeys}
+              year={query.year}
+              badges={wallBadges}
+              tournaments={tournaments}
+            />
           )}
 
           {/* Charts + lifetime stats (existing client components, still valuable).
@@ -597,11 +603,13 @@ export default async function PlayerProfilePage({ params, searchParams }: PagePr
               }}
             >
               {careerSeries.length >= 2 && <CareerDwzCard series={careerSeries} />}
-              <LifetimeStatsCard
-                bands={bands}
-                colorBalance={colorBalance}
-                topOpponents={opponentLeaderboard}
-              />
+              {view.stats && (
+                <LifetimeStatsCard
+                  bands={bands}
+                  colorBalance={colorBalance}
+                  topOpponents={opponentLeaderboard}
+                />
+              )}
             </div>
           )}
 

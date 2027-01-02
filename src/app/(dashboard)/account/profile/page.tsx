@@ -1,3 +1,6 @@
+import { PlayerDetailsCard } from "@/components/player-details/player-details-card";
+import { loadPlayerDetails, withCurrentRatings } from "@/lib/player-details/store";
+import { lastEntry } from "@/lib/registration/prefill";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -9,6 +12,7 @@ import { PageHeader } from "@/components/board-grid/page-header";
 import { ProfileForm, type ProfileInitial } from "@/components/account/profile-form";
 import { AliasesManager } from "@/components/account/aliases-manager";
 import { PlayerProfilesTab, type ClaimedPlayerProfile } from "@/components/account/player-profiles-tab";
+import { PLAYER_STATS } from "@/lib/stats/player-keys";
 import { derivePlayerProfileKey } from "@/lib/profile/key";
 import { buildPageTitle } from "@/lib/metadata/page-title";
 
@@ -50,6 +54,12 @@ export default async function AccountProfilePage() {
         publicSlug: true,
         displayName: true,
         consent: true,
+        statsAudience: true,
+        gamesAudience: true,
+        nemesisPublic: true,
+        favouriteStats: true,
+        badgesShown: true,
+        yearReviewShown: true,
       },
       orderBy: { claimedAt: "desc" },
     }),
@@ -138,6 +148,10 @@ export default async function AccountProfilePage() {
     socialLinks: (user.socialLinks ?? null) as ProfileInitial["socialLinks"],
   };
 
+  // Not saved yet: the form starts with the latest own registration, as the forms do.
+  const saved = await loadPlayerDetails(session.user.id);
+  const { details, states } = await withCurrentRatings(saved ?? (await lastEntry(session.user.id)) ?? { name: user.name }, "FIDE_STANDARD");
+
   const claimedAliasCount = aliases.length;
   const claimedProfileCount = playerProfiles.length;
 
@@ -159,9 +173,11 @@ export default async function AccountProfilePage() {
       />
       <div className="bg-2col">
         <div className="main">
+          <PlayerDetailsCard initial={details} states={states} saved={saved !== null} />
           <ProfileForm initial={initial} />
           <AliasesManager initialClaimed={aliases} />
           <PlayerProfilesTab
+            stats={PLAYER_STATS}
             profiles={playerProfiles.map((p): ClaimedPlayerProfile => {
               const erasure = pendingErasures.find((e) => e.profileId === p.id);
               return {
@@ -170,6 +186,7 @@ export default async function AccountProfilePage() {
                 publicSlug: p.publicSlug,
                 displayName: p.displayName,
                 consent: p.consent,
+                audience: { statsAudience: p.statsAudience, gamesAudience: p.gamesAudience, nemesisPublic: p.nemesisPublic, favouriteStats: p.favouriteStats, badgesShown: p.badgesShown, yearReviewShown: p.yearReviewShown },
                 pendingErasureExecuteAt: erasure
                   ? erasure.executeAt.toISOString()
                   : null,

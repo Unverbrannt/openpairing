@@ -248,7 +248,7 @@ export function PlayerTableToolbar({
               if (hasRounds) {
                 setResortDialogOpen(true);
               } else {
-                handleResortPreRounds();
+                void handleResortPreRounds();
               }
             }}
             disabled={resorting || players.length === 0}

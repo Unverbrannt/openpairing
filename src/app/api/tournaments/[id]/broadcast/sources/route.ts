@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import { pollSecondsOf } from "@/lib/broadcast/backoff";
+import { wakeBroadcastPoller } from "@/lib/broadcast/poller";
 import { getTranslations } from "next-intl/server";
+import { parseLiveChessAddress } from "@/lib/broadcast/livechess/address";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
 import { logAudit, userActor } from "@/lib/audit";
@@ -18,6 +21,7 @@ const SOURCE_SELECT = {
   suggestResults: true,
   lastPolledAt: true,
   lastError: true,
+  interruptedAt: true,
   roundId: true,
   createdAt: true,
   updatedAt: true,
@@ -71,8 +75,10 @@ export const POST = route<Params>(
         data: {
           tournamentId: id,
           kind: input.kind,
+          // What the browser reads was previewed and confirmed; the others start by hand.
+          ...(input.kind === "LOCAL_FOLDER" || (input.kind === "LIVECHESS" && parseLiveChessAddress(input.url ?? "")?.local) ? { status: "ACTIVE" as const } : {}),
           url: input.url,
-          pollSeconds: input.pollSeconds,
+          pollSeconds: pollSecondsOf(input.pollSeconds),
           roundId: input.roundId,
           boardMapping: input.boardMapping ?? undefined,
           suggestResults: input.suggestResults,
@@ -93,6 +99,7 @@ export const POST = route<Params>(
       return created;
     });
 
+    wakeBroadcastPoller();
     // For LIVECHESS, include the PLAINTEXT token once (relay config); never
     // expose the field otherwise (the hash is never returned).
     const responseBody = relayToken ? { ...source, ingestToken: relayToken } : source;

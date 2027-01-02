@@ -13,6 +13,8 @@ import { roundsOfRoster } from "./calculator";
 import { rankTeamStandings } from "./team-ranking";
 import type { TeamData, TeamRoundData, TeamStandingsResult } from "./team-types";
 import type { StandingsScope } from "./types";
+import { LIVE_NOW } from "@/lib/standings/live-rounds";
+import { liveTeamRounds } from "@/lib/standings/live-team-rounds";
 import { loadStruckTeamIds } from "./struck-teams";
 import { heldBackByRule, playedRoundsOf, TABLE_ROUND_STAGE_SELECT, tableRuleOf } from "@/lib/league/played-matches";
 import { reportAwaitsApproval } from "@/lib/league/match-decided";
@@ -50,6 +52,7 @@ export async function calculateTeamStandings(
     live?: boolean;
   } = {},
 ): Promise<TeamStandingsResult> {
+  const live = scope?.live ?? (options.live ? LIVE_NOW : null);
   // 1. Load tournament settings
   const tournament = await db.tournament.findUnique({
     where: { id: tournamentId },
@@ -136,10 +139,10 @@ export async function calculateTeamStandings(
   // rounds not completed yet — a postponed match keeps its round open for
   // weeks; every other tournament: completed rounds only. The same filter
   // every table surface reads (`tableRoundsWhere` + `playedRoundsOf`).
-  const tableRule = { ...tableRuleOf(tournament, { publicView: options.publicView }), ...(options.live ? { live: true } : {}) };
+  const tableRule = { ...tableRuleOf(tournament, { publicView: options.publicView }), ...(live ? { live: true } : {}) };
   const whereClause = tableRoundsWhere(tournamentId, tableRule, { upToRound, stageId: scope?.stageId });
 
-  const dbRounds = await db.round.findMany({
+  const readRounds = await db.round.findMany({
     where: whereClause,
     orderBy: { roundNumber: "asc" },
     include: {
@@ -149,6 +152,7 @@ export async function calculateTeamStandings(
         include: {
           boardPairings: {
             select: {
+              ...(live ? { id: true } : {}),
               boardNumber: true,
               whitePlayerId: true,
               blackPlayerId: true,
@@ -161,6 +165,9 @@ export async function calculateTeamStandings(
       },
     },
   });
+
+  // What the public must not see yet is a match still being played.
+  const dbRounds = live ? liveTeamRounds(readRounds, live.withheld) : readRounds;
 
   // A grouped stage's round only other groups played is no round of this
   // group's table (`roundsOfRoster`).

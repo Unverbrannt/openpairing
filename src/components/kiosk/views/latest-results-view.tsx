@@ -1,5 +1,6 @@
 "use client";
 
+import { useByeLabel } from "@/components/byes/use-bye-label";
 import { useTranslations } from "next-intl";
 import type { KioskLatestResultsSnapshot } from "@/lib/kiosk/snapshots";
 import { formatKioskResult } from "./result-format";
@@ -28,6 +29,7 @@ export function KioskLatestResultsView({
   snapshot: KioskLatestResultsSnapshot;
 }) {
   const t = useTranslations("kiosk");
+  const byeOf = useByeLabel(t("bye"));
 
   if (snapshot.entries.length === 0) {
     return <p style={{ fontSize: "1.375rem", color: "var(--bg-muted)" }}>{t("noResultsYet")}</p>;
@@ -68,7 +70,7 @@ export function KioskLatestResultsView({
               </span>
               {entry.whitePlayerName}{" "}
               <span style={{ color: "var(--bg-muted)" }}>vs</span>{" "}
-              {entry.blackPlayerName ?? t("bye")}
+              {entry.blackPlayerName ?? byeOf(entry)}
             </span>
             <span
               className="mono"

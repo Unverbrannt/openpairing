@@ -6,6 +6,10 @@
  * are the sum of the rows shown, as the tournament scores a result, the round
  * under way included. Reads through `db`.
  */
+import { visitorView } from "@/lib/broadcast/viewer";
+import { withheldResults, withoutWithheld } from "@/lib/broadcast/withheld";
+import { fideListOf, readFideRatings } from "@/lib/rating-lists/used-rating";
+import type { FideRatingFlavour } from "@/lib/rating-lists/fide-fallback";
 import { roundWeight } from "@/lib/round-phases/phases";
 import type { GameResult, KoTiebreakStage, TimeControlType } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -42,6 +46,7 @@ export interface PlayerCardGame {
   colour: "white" | "black" | null;
   /** The result from the player's side: "WHITE_WIN" = won. */
   result: GameResult;
+  byeRequested?: boolean;
 }
 
 export interface PlayerCard {
@@ -51,6 +56,8 @@ export interface PlayerCard {
   team: string | null;
   ratingNational: number;
   ratingInternational: number;
+  /** The FIDE list the number is from. */
+  fideList: FideRatingFlavour;
   points: number;
   summary: PlayerSummary;
   games: PlayerCardGame[];
@@ -78,6 +85,8 @@ export async function loadPlayerCard(tournamentId: string, playerId: string, { p
       ratingInternational: true,
       ratingNationalAtStart: true,
       ratingInternationalAtStart: true,
+      fideRatings: true,
+      tournament: { select: { fideRatingType: true } },
       teamMember: { select: { team: NAME } },
     },
   });
@@ -91,6 +100,7 @@ export async function loadPlayerCard(tournamentId: string, playerId: string, { p
     team: player.teamMember?.team.name ?? null,
     ratingNational: player.ratingNationalAtStart ?? player.ratingNational,
     ratingInternational: player.ratingInternationalAtStart ?? player.ratingInternational,
+    fideList: readFideRatings(player.fideRatings)?.used ?? fideListOf(player.tournament.fideRatingType),
     points: stages.reduce((sum, s) => sum + s.points, 0),
     summary: summaryOf(games),
     games,
@@ -101,7 +111,9 @@ export async function loadPlayerCard(tournamentId: string, playerId: string, { p
 async function loadStageGames({ tournamentId, playerId, name }: PlayerStage, publicView: boolean): Promise<{ points: number; games: PlayerCardGame[] }> {
   const mine = { OR: [{ whitePlayerId: playerId }, { blackPlayerId: playerId }] };
   const ofRound = { tournamentId, ...(publicView ? { status: { not: "PENDING" as const } } : {}) };
-  const [tournament, pairings, allBoards] = await Promise.all([
+  // A live game still being played for the public keeps its result back here too.
+  const withheld = publicView ? await withheldResults(await visitorView(tournamentId), { tournamentId }) : new Set<string>();
+  const [tournament, storedPairings, storedBoards] = await Promise.all([
     db.tournament.findUniqueOrThrow({
       where: { id: tournamentId },
       select: {
@@ -125,6 +137,8 @@ async function loadStageGames({ tournamentId, playerId, name }: PlayerStage, pub
       include: { whitePlayer: OPPONENT, blackPlayer: OPPONENT, teamPairing: { select: { awayTeamId: true, gameFormat: true, gameWeight: true, reportStatus: true, boardPairings: { select: { result: true } }, round: ROUND } } },
     }),
   ]);
+  const pairings = storedPairings.map((p) => withoutWithheld(p, withheld));
+  const allBoards = storedBoards.map((b) => (withheld.has(b.id) ? { ...b, result: "NOT_PLAYED" as const, officialResult: null } : b));
   const boards = publicView
     ? (await publicBoardsOf(tournamentId, allBoards, (b) => b.teamPairing.reportStatus)).filter((b) => lineupNamesPublicFor(tournament, b.teamPairing, false))
     : allBoards;
@@ -168,7 +182,7 @@ async function loadStageGames({ tournamentId, playerId, name }: PlayerStage, pub
         games.push({ ...base, ...format(formats[i] ?? {}), id: `${p.id}-${i}`, n: i, colour: isPairedColour(i + 1) === white ? "white" : "black", result: fromOwnSide(result, white) });
       });
     } else {
-      games.push({ ...base, ...format(p), id: p.id, n: p.koMatchNumber ?? 1, colour: p.blackPlayerId === null ? null : white ? "white" : "black", result: fromOwnSide(p.result, white) });
+      games.push({ ...base, ...format(p), id: p.id, n: p.koMatchNumber ?? 1, colour: p.blackPlayerId === null ? null : white ? "white" : "black", result: fromOwnSide(p.result, white), ...(p.byeRequested != null ? { byeRequested: p.byeRequested } : {}) });
     }
   }
   for (const b of boards) {

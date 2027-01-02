@@ -14,6 +14,8 @@ import { calculateStandings } from "@/lib/tiebreak/calculator";
 import { calculateTeamStandings } from "@/lib/tiebreak/team-calculator";
 import { loadPublicTeamStandings } from "@/lib/standings/score-standings";
 import { loadStruckTeamIds } from "@/lib/tiebreak/struck-teams";
+import { LIVE_ROUND_STATUS, liveRounds } from "@/lib/standings/live-rounds";
+import { LIVE_BOARD_SELECT, liveTeamRounds } from "@/lib/standings/live-team-rounds";
 import type { StandingsScope } from "@/lib/tiebreak/types";
 import { SEASON_FACT_SELECT } from "@/lib/league/season-fact";
 import {
@@ -49,7 +51,7 @@ export interface ProgressLoadOptions {
 function roundWhere(tournamentId: string, opts: ProgressLoadOptions) {
   return {
     tournamentId,
-    status: "COMPLETED" as const,
+    status: opts.scope?.live ? LIVE_ROUND_STATUS : ("COMPLETED" as const),
     ...(opts.upToRound !== undefined ? { roundNumber: { lte: opts.upToRound } } : {}),
     ...(opts.scope?.stageId ? { stageId: opts.scope.stageId } : {}),
   };
@@ -59,7 +61,8 @@ export async function loadProgressTable(
   tournamentId: string,
   opts: ProgressLoadOptions = {},
 ): Promise<ProgressTable> {
-  const [standings, tournament, players, rounds] = await Promise.all([
+  const live = opts.scope?.live;
+  const [standings, tournament, players, readRounds] = await Promise.all([
     calculateStandings(tournamentId, opts.upToRound, opts.scope),
     db.tournament.findUnique({
       where: { id: tournamentId },
@@ -75,7 +78,7 @@ export async function loadProgressTable(
       include: {
         ...SCHEDULED_ROUND_INCLUDE,
         pairings: {
-          select: { whitePlayerId: true, blackPlayerId: true, result: true, encounterResults: true },
+          select: { ...(live ? { id: true } : {}), whitePlayerId: true, blackPlayerId: true, result: true, encounterResults: true },
         },
       },
     }),
@@ -84,6 +87,7 @@ export async function loadProgressTable(
   const pointsAdd = new Map(players.map((p) => [p.id, p.pointsAdd]));
   // The cutoffs the standings above credited by (same inputs, same rule).
   const schedule = { type: tournament?.type, rrMode: tournament?.rrMode };
+  const rounds = live ? liveRounds(readRounds, { withheld: live.withheld, scheduled: (r) => toCreditRound(r, schedule).scheduled === true }) : readRounds;
   const creditRounds = rounds.map((r) => toCreditRound(r, schedule));
   const creditCutoffs = await resolveCreditCutoffs({
     tournamentId,
@@ -151,23 +155,22 @@ export async function loadTeamProgressTable(
   // cells add up to the totals (Phase 3 review finding 2).
   // A public table that holds captain results back (its standings did:
   // `reportCounts.held`, Phase 5 review M1) folds the same rounds.
-  const rule = standings.reportCounts?.held ? { ...tableRuleOf(tournament), holdBackUnreleased: true } : tableRuleOf(tournament);
+  const live = opts.scope?.live;
+  const rule = { ...tableRuleOf(tournament), ...(standings.reportCounts?.held ? { holdBackUnreleased: true } : {}), ...(live ? { live: true } : {}) };
   // The match report's status (Phase 5): what `playedRoundsOf` decides on —
   // selected only where the rule reads it (no change outside a league season).
-  const reportSelect = rule.league || rule.holdBackUnreleased ? { reportStatus: true } : {};
-  const rounds = playedRoundsOf(
-    await db.round.findMany({
+  const reportSelect = rule.live || rule.league || rule.holdBackUnreleased ? { reportStatus: true } : {};
+  const readRounds = await db.round.findMany({
       where: tableRoundsWhere(tournamentId, rule, { upToRound: opts.upToRound, stageId: opts.scope?.stageId }),
       orderBy: { roundNumber: "asc" },
       include: {
         ...SCHEDULED_ROUND_INCLUDE,
         teamPairings: {
-          select: { homeTeamId: true, awayTeamId: true, homeScore: true, awayScore: true, ...TEAM_CREDIT_BOARD_SELECT, ...reportSelect },
+          select: { homeTeamId: true, awayTeamId: true, homeScore: true, awayScore: true, ...TEAM_CREDIT_BOARD_SELECT, ...(live ? { boardPairings: { select: LIVE_BOARD_SELECT } } : {}), ...reportSelect },
         },
       },
-    }),
-    rule,
-  );
+    });
+  const rounds = playedRoundsOf(live ? liveTeamRounds(readRounds, live.withheld) : readRounds, rule);
 
   // The cutoffs the standings above credited by (same inputs, same rule).
   const creditRounds = rounds.map((r) => toTeamCreditRound(r, tournament));

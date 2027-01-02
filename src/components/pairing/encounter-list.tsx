@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftRight } from "lucide-react";
+import { AutoEntered } from "./auto-entered";
 import { Tag } from "@/components/board-grid/tag";
 import { Chess960SpChip } from "@/components/chess960/position-block";
 import { PositionOverrideDialog } from "@/components/chess960/position-override-dialog";
@@ -70,6 +71,7 @@ export function EncounterList({
           </>
         )}
         {p.broadcastGame?.status === "LIVE" && <Tag variant="live" dot>LIVE</Tag>}
+        <AutoEntered game={p.broadcastGame} />
         {onSwapColors && !completed && !isLockingOnlineGame(p.onlineGame) && (
           <button
             type="button"

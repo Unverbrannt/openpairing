@@ -14,6 +14,7 @@ import {
   isAdminTier,
 } from "@/lib/auth-helpers";
 import { tournamentFormSchema } from "@/lib/validations/tournament";
+import { fideRatingTypeForTimeControl } from "@/lib/rating-lists/fide-fallback";
 import { toTournamentDbData } from "@/lib/validations/tournament-data";
 import { tournamentListQuerySchema } from "@/lib/validations/tournament-list-query";
 import { loadTournamentsPage } from "@/lib/tournaments/load-tournaments-page";
@@ -23,7 +24,7 @@ import { upsertArbiterAlias } from "@/lib/arbiter/upsert-alias";
 import { ensureImplicitStage } from "@/lib/stages/ensure-stage";
 import { defaultStageName } from "@/lib/stages/mapping";
 import { getStageNameTranslator } from "@/lib/api/stage-name-translator";
-import { authed, exit, isUniqueViolation, parseBody, pass, route, validate } from "@/lib/api/route";
+import { authed, exit, isUniqueViolation, pass, readJson, route, validate } from "@/lib/api/route";
 import { checkFideModeTransition } from "@/lib/tournament-settings/fide-mode-rules";
 
 /**
@@ -106,11 +107,14 @@ export const POST = route(
   async (request) => {
     const { user } = authed(await requireArbiterOrAdmin());
 
-    const validated = await parseBody(request, tournamentFormSchema, {
+    const body = await readJson(request);
+    const validated = validate(tournamentFormSchema, body, {
       ns: "apiError",
       key: "validationFailed",
     });
     const data = toTournamentDbData(validated);
+    // Nothing said about the FIDE list: the one of the tournament's format.
+    if (!(body as { fideRatingType?: string }).fideRatingType) data.fideRatingType = fideRatingTypeForTimeControl(validated.timeControlType);
 
     // FIDE Mode enable rules at creation (docs/plans/fide-endorsement.md,
     // Workstream A): "no rounds yet" holds trivially, the Zod superRefine

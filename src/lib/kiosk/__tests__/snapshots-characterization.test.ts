@@ -422,8 +422,8 @@ function installStore(store: Store) {
   vi.mocked(db.broadcastGame.findMany).mockImplementation((async (args: { where: { roundId: string } }) =>
     args.where.roundId === "r3" || args.where.roundId === "r4"
       ? [
-          { id: "bg-live", status: "LIVE", pairingId: `pr-${roundNumberOf(args.where.roundId)}-1`, boardPairingId: null },
-          { id: "bg-done", status: "FINISHED", pairingId: null, boardPairingId: `bp-${roundNumberOf(args.where.roundId)}-1-1` },
+          { id: "bg-live", status: "LIVE", moveCount: 9, pairingId: `pr-${roundNumberOf(args.where.roundId)}-1`, boardPairingId: null },
+          { id: "bg-done", status: "FINISHED", moveCount: 40, pairingId: null, boardPairingId: `bp-${roundNumberOf(args.where.roundId)}-1-1` },
         ]
       : []) as never);
 

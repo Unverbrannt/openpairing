@@ -11,6 +11,9 @@ import { describe, test, expect, vi } from "vitest";
  * Fixture: src/test/report-page-harness.tsx "groups" (GROUPS_TO_KO in its
  * group phase; groups stored B before A).
  */
+// The comparison with the round before is another call of the same calculator (rank-changes.test.ts).
+vi.mock("@/lib/standings/rank-changes", () => ({ NO_CHANGES: new Map(), loadRankChanges: async () => new Map() }));
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: async () => "v1" }));
 vi.mock("@/lib/db", async () => ({
   db: (await import("@/test/report-page-harness")).fakeDb,
 }));

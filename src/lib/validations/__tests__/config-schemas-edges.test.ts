@@ -131,17 +131,17 @@ describe("broadcast — LiveChess address forms", () => {
     expect(ok("wss://caster.example")).toBe(true);
   });
 
-  it("rejects http(s) URLs, paths on bare hosts, and spaces", () => {
-    expect(ok("http://192.168.1.50")).toBe(false);
-    expect(ok("https://caster.example")).toBe(false);
-    expect(ok("host/path")).toBe(false);
-    expect(ok("two words")).toBe(false);
-    expect(ok("host:notaport")).toBe(false);
+  it("accepts the addresses LiveChess shows in the browser", () => {
+    expect(ok("http://localhost:1982/liveviewer/index.html")).toBe(true);
+    expect(ok("http://localhost:1982/service/1254a99d-df9f-46b3-8300-701d8450d37c/")).toBe(true);
+    expect(ok("https://caster.example/live")).toBe(true);
   });
 
-  it("current behavior: 6-digit ports rejected by the \\d{1,5} bound, 5-digit junk like 99999 accepted", () => {
-    expect(ok("host:123456")).toBe(false);
-    expect(ok("host:99999")).toBe(true); // > 65535 — regex only bounds digits, noted
+  it("rejects spaces, other schemes and ports that do not exist", () => {
+    expect(ok("two words")).toBe(false);
+    expect(ok("ftp://host")).toBe(false);
+    expect(ok("host:notaport")).toBe(false);
+    expect(ok("host:99999")).toBe(false);
   });
 });
 

@@ -207,6 +207,7 @@ export const OWN_DATA_COLUMN_DEFAULTS = {
   squadEntryId: null,
   // Set by the director for the WAM draw, not in a file.
   wamRatingBoost: 0,
+  fideRatings: null,
 } as const satisfies Record<
   Exclude<keyof typeof Prisma.PlayerScalarFieldEnum, OwnedPlayerField | TechnicalPlayerColumn | "userId">,
   string | number | boolean | null

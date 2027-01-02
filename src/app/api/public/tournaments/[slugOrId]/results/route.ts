@@ -1,3 +1,4 @@
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { resolvePublicTournamentForApi } from "@/lib/public/resolve-public-tournament";
@@ -241,6 +242,7 @@ export const POST = route<Params>(
 
         return { submission: sub, completed };
       });
+      await broadcastFollowsResults(tournament.id, pairing.round.roundNumber);
       if (completed) fireNextRoundPaired(tournament.id, pairing.round.roundNumber);
 
       return NextResponse.json(submission, { status: 201 });

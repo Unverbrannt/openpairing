@@ -21,7 +21,7 @@ export const GET = route<{ slugOrId: string }>("GET /api/public/tournaments/[slu
   const body: RegistrationVisitor = {
     contact: contact ? { kind: contact.kind, email: contact.email } : null,
     own: await loadOwnRegistrations(tournament.id, contact),
-    prefill: contact?.kind === "account" ? await loadPrefill(contact.userId, contact.name) : null,
+    ...(contact?.kind === "account" ? await loadPrefill(contact.userId, contact.name, tournament.fideRatingType) : { prefill: null }),
   };
   return NextResponse.json(body, { headers: { "Cache-Control": "private, no-store" } });
 });

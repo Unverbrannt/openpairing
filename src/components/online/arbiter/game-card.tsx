@@ -7,7 +7,7 @@
 
 import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
-import { FenDiagram } from "@/components/chess960/fen-diagram";
+import { AnimatedBoard } from "@/components/chess960/animated-board";
 import type { Seat } from "@/lib/online/types";
 import { formatClockMs, resultLabel, TERMINATION_KEYS } from "../online-logic";
 import { useTickingClock } from "../use-ticking-clock";
@@ -64,7 +64,7 @@ export function GameCard({ game, offset, onOpen }: GameCardProps) {
 
         <PlayerLine seat="BLACK" name={game.black} ms={clocks.black} running={clocks.running === "BLACK"} />
         <div className="mx-auto w-full max-w-[200px]">
-          <FenDiagram
+          <AnimatedBoard
             fen={position.fen}
             size="100%"
             className="block h-auto w-full"

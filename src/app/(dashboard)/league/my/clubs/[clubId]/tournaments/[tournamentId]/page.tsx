@@ -43,7 +43,8 @@ export default async function ClubTournamentPage({ params, searchParams }: { par
   const tn = await getTranslations("nav");
   const tl = await getTranslations("landing");
   const ts = await getTranslations("standings");
-  const tcl = await getTranslations("clubs");
+  const tT = await getTranslations("tournament");
+  const ratingLabel = tT("ratingHeaderFide", { fideType: standings?.ratingHead ?? "NONE" });
   const td = await getTranslations("dwzArchive");
   const tp = await getTranslations("leaguePublic");
   const group = (name: string) => `${tc("group")} ${name}`;
@@ -54,9 +55,8 @@ export default async function ClubTournamentPage({ params, searchParams }: { par
         rank: ts("rank"),
         name: tc("name"),
         club: tc("club"),
-        elo: tcl("colElo"),
-        rating: tc("rating"),
-        averageRating: ts("avgRtg"),
+        rating: ratingLabel,
+        averageRating: tT("avgRatingHeaderShortFide", { fideType: standings.ratingHead ?? "NONE" }),
         points: tc("score"),
         matchPoints: ts("mp"),
         gamePoints: ts("gp"),
@@ -66,7 +66,7 @@ export default async function ClubTournamentPage({ params, searchParams }: { par
     : [];
   // A column that says the same of everybody (the club itself, no rating at all) tells the members nothing.
   const tables = all.map((table) => {
-    const keep = table.columns.map((c) => !([tc("club"), tcl("colElo"), tc("rating")].includes(c.label) && new Set(all.flatMap((x) => x.rows.map((r) => r[x.columns.findIndex((y) => y.label === c.label)]))).size <= 1));
+    const keep = table.columns.map((c) => !([tc("club"), ratingLabel].includes(c.label) && new Set(all.flatMap((x) => x.rows.map((r) => r[x.columns.findIndex((y) => y.label === c.label)]))).size <= 1));
     return { ...table, columns: table.columns.filter((_, i) => keep[i]), rows: table.rows.map((r) => r.filter((_, i) => keep[i])) };
   });
 

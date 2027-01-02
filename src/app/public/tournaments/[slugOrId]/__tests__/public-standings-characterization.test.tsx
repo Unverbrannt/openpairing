@@ -18,7 +18,9 @@ import { isKnockoutTournament } from "@/lib/tournament-types";
  * multi-stage pipeline (default / each stage / scoped stage / final tab).
  */
 
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: async () => "v1" }));
 vi.mock("@/components/survey/survey-card", () => ({ SurveyCard: () => null }));
+vi.mock("@/components/announcement/announcement-card", () => ({ AnnouncementCard: () => null }));
 vi.mock("@/lib/db", async () => ({
   db: (await import("@/test/report-page-harness")).fakeDb,
 }));

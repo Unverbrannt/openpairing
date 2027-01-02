@@ -27,6 +27,8 @@ import { loadStruckTeamIds } from "@/lib/tiebreak/struck-teams";
 import type { SystemInput } from "@/lib/tournament-types";
 import { playedRoundsOf, TABLE_ROUND_STAGE_SELECT } from "@/lib/league/played-matches";
 import { loadTableRule, tableRoundsWhere } from "@/lib/league/played-matches-load";
+import { LIVE_ROUND_STATUS, liveRounds, type LiveScope } from "@/lib/standings/live-rounds";
+import { LIVE_BOARD_SELECT, liveTeamRounds } from "@/lib/standings/live-team-rounds";
 import type { GameResult } from "@/generated/prisma/client";
 import type { StandingsRow } from "@/lib/tiebreak/types";
 import type { TeamStandingsRow } from "@/lib/tiebreak/team-types";
@@ -42,12 +44,14 @@ export interface CrosstableRoundsOptions {
   upToRound?: number;
   /** Only the rounds of this stage (multi-stage pipelines); omitted/empty = all. */
   stageId?: string;
+  /** As the table stands now (`StandingsScope.live`): the results of a round under way too. */
+  live?: LiveScope;
 }
 
 /** Round input of `buildCrosstableMatrix`. */
 export interface CrosstableRoundPairings {
   roundNumber: number;
-  pairings: { whitePlayerId: string; blackPlayerId: string | null; result: GameResult; encounterResults?: unknown }[];
+  pairings: { whitePlayerId: string; blackPlayerId: string | null; result: GameResult; byeRequested?: boolean | null; encounterResults?: unknown }[];
 }
 
 /** Round input of `buildTeamCrosstableMatrix`. */
@@ -66,7 +70,7 @@ export interface TeamCrosstableRoundPairings {
 function completedRoundsWhere(tournamentId: string, options: CrosstableRoundsOptions) {
   return {
     tournamentId,
-    status: "COMPLETED" as const,
+    status: options.live ? LIVE_ROUND_STATUS : ("COMPLETED" as const),
     ...(options.upToRound !== undefined ? { roundNumber: { lte: options.upToRound } } : {}),
     ...(options.stageId ? { stageId: options.stageId } : {}),
   };
@@ -83,15 +87,17 @@ export async function loadCrosstableRounds(
     include: {
       pairings: {
         select: {
+          ...(options.live ? { id: true } : {}),
           whitePlayerId: true,
           blackPlayerId: true,
           result: true,
+          byeRequested: true,
           encounterResults: true,
         },
       },
     },
   });
-  return crosstableRoundsOf(rounds);
+  return crosstableRoundsOf(options.live ? liveRounds(rounds, { withheld: options.live.withheld }) : rounds);
 }
 
 /** Completed rounds with their team matches, for `buildTeamCrosstableMatrix`. */
@@ -116,8 +122,8 @@ export async function loadTeamCrosstableRounds(
   } = {},
 ): Promise<TeamCrosstableRoundPairings[]> {
   const loaded = await loadTableRule(tournamentId, db, options.type);
-  const rule = options.holdBackUnreleased ? { ...loaded, holdBackUnreleased: true } : loaded;
-  if (rule.league || rule.holdBackUnreleased) {
+  const rule = { ...loaded, ...(options.holdBackUnreleased ? { holdBackUnreleased: true } : {}), ...(options.live ? { live: true } : {}) };
+  if (rule.live || rule.league || rule.holdBackUnreleased) {
     const [rounds, struck] = await Promise.all([
       db.round.findMany({
         where: tableRoundsWhere(tournamentId, rule, options),
@@ -132,14 +138,14 @@ export async function loadTeamCrosstableRounds(
               awayScore: true,
               // The match report's status (Phase 5 review M6): `playedRoundsOf` decides on it.
               reportStatus: true,
-              boardPairings: { select: { result: true, blackPlayerId: true } },
+              boardPairings: { select: options.live ? LIVE_BOARD_SELECT : { result: true, blackPlayerId: true } },
             },
           },
         },
       }),
       loadStruckTeamIds(tournamentId, { upToRound: options.upToRound, stageId: options.stageId, publicView: options.holdBackUnreleased }),
     ]);
-    return teamCrosstableRoundsOf(playedRoundsOf(rounds, rule), struck);
+    return teamCrosstableRoundsOf(playedRoundsOf(options.live ? liveTeamRounds(rounds, options.live.withheld) : rounds, rule), struck);
   }
   const [rounds, struck] = await Promise.all([
     db.round.findMany({
@@ -172,7 +178,7 @@ export async function loadTeamCrosstableRounds(
 export function crosstableRoundsOf(
   rounds: readonly {
     roundNumber: number;
-    pairings: readonly { whitePlayerId: string; blackPlayerId: string | null; result: GameResult; encounterResults?: unknown }[];
+    pairings: readonly { whitePlayerId: string; blackPlayerId: string | null; result: GameResult; byeRequested?: boolean | null; encounterResults?: unknown }[];
   }[],
 ): CrosstableRoundPairings[] {
   return rounds.map((r) => ({
@@ -181,6 +187,7 @@ export function crosstableRoundsOf(
       whitePlayerId: p.whitePlayerId,
       blackPlayerId: p.blackPlayerId,
       result: p.result,
+      ...(p.byeRequested != null ? { byeRequested: p.byeRequested } : {}),
       ...(p.encounterResults != null ? { encounterResults: p.encounterResults } : {}),
     })),
   }));

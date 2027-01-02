@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
@@ -77,6 +78,7 @@ export const PATCH = route<Params>(
       if (active && reinstated.length > 0) await lockTournamentRow(tx, id);
       return { count: updated.count, skipped, reinstated };
     }, ROUND_WRITE_TX);
+    await keepStartingOrder(id);
 
     if (!active) return NextResponse.json({ count: result.count });
     // Reinstated while a Swiss round is paired without them: the answer names

@@ -4,6 +4,10 @@
  * only as public as the public snapshot has them: a team result held back by
  * the director shows open. Reads through `db`.
  */
+import { isLiveBoard, PHASE_SELECT } from "@/lib/broadcast/phase";
+import { gamesAsOf } from "@/lib/broadcast/states";
+import { publicViewOf, type BroadcastView } from "@/lib/broadcast/view";
+import { withheldResults, withoutWithheld, withoutWithheldBoards } from "@/lib/broadcast/withheld";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { kioskTeamMatch } from "@/lib/kiosk/report-marks";
@@ -51,18 +55,18 @@ export function publicMatchOf(data: PublicBracketData, players = false): PublicM
   return { view: matchOfBracket(anonymousBracket(data.bracket, players)), levelIsDraw: data.levelIsDraw };
 }
 
-/** `stageId`: that stage's bracket; else the one on show. */
-export async function loadPublicBracket(tournamentId: string, stageId?: string): Promise<PublicBracketData> {
+/** `stageId`: that stage's bracket; else the one on show. `seen`: how late live games and their results are seen; left out = as the public sees them. */
+export async function loadPublicBracket(tournamentId: string, stageId?: string, seen?: BroadcastView): Promise<PublicBracketData> {
   const [tournament, pipeline] = await Promise.all([
     db.tournament.findUniqueOrThrow({
       where: { id: tournamentId },
-      select: { type: true, koTotalRounds: true, koBracketFormat: true, koThirdPlaceMatch: true, koGrandFinalMode: true, koPlayAllGames: true, koDropTogether: true, wamGameForm: true, isMatch: true, koTiebreakPolicy: true },
+      select: { type: true, koTotalRounds: true, koBracketFormat: true, koThirdPlaceMatch: true, koGrandFinalMode: true, koPlayAllGames: true, koDropTogether: true, wamGameForm: true, isMatch: true, koTiebreakPolicy: true, broadcastDelayMinutes: true },
     }),
     loadKioskStages(tournamentId),
   ]);
   const stage = pipeline.stages.find((s) => s.id === stageId) ?? bracketStageOf(pipeline);
   const team = isSystem(stage?.pairingSystem ?? tournament.type, "KNOCKOUT_TEAM");
-  const view = await loadMatchRounds({ tournamentId, ...(stage ? { stageId: stage.id } : {}) }, team);
+  const view = await loadMatchRounds({ tournamentId, ...(stage ? { stageId: stage.id } : {}) }, team, seen ?? publicViewOf(tournament));
   const options = {
     koTotalRounds: tournament.koTotalRounds,
     doubleElimination: tournament.koBracketFormat === "DOUBLE_ELIMINATION" && !isGroupKnockout(tournament, stage?.pairingSystem),
@@ -75,13 +79,14 @@ export async function loadPublicBracket(tournamentId: string, stageId?: string):
 }
 
 /** The rounds of a bracket with their games as `match-view.ts` reads them. */
-export async function loadMatchRounds(where: { tournamentId: string } & Prisma.RoundWhereInput, team: boolean): Promise<MatchViewRound[]> {
+export async function loadMatchRounds(where: { tournamentId: string } & Prisma.RoundWhereInput, team: boolean, seen: BroadcastView): Promise<MatchViewRound[]> {
   const rounds = await db.round.findMany({ where, orderBy: { roundNumber: "asc" }, select: ROUND });
-  const games = team ? await teamGames(where.tournamentId, rounds) : await playerGames(rounds.map((r) => r.id));
+  const withheld = await withheldResults(seen, { tournamentId: where.tournamentId, roundIds: rounds.map((r) => r.id) });
+  const games = team ? await teamGames(where.tournamentId, rounds, withheld) : await playerGames(rounds.map((r) => r.id), seen, withheld);
   return rounds.map(({ id, ...round }) => ({ ...round, games: games.get(id) ?? [] }));
 }
 
-async function playerGames(roundIds: string[]): Promise<Map<string, MatchViewGame[]>> {
+async function playerGames(roundIds: string[], seen: BroadcastView, withheld: ReadonlySet<string>): Promise<Map<string, MatchViewGame[]>> {
   const rows = await db.pairing.findMany({
     where: { roundId: { in: roundIds } },
     orderBy: [{ boardNumber: "asc" }, { koMatchNumber: "asc" }, { id: "asc" }],
@@ -97,10 +102,11 @@ async function playerGames(roundIds: string[]): Promise<Map<string, MatchViewGam
       gameWeight: true,
       whitePlayer: ENTRANT,
       blackPlayer: ENTRANT,
-      broadcastGame: { select: { status: true } },
+      broadcastGames: { select: { id: true, ...PHASE_SELECT, stateAt: true } },
     },
   });
-  return grouped(rows, (p) => ({
+  const live = new Set((await gamesAsOf(rows.flatMap((p) => p.broadcastGames), seen.cutoff)).filter(isLiveBoard).map((g) => g.id));
+  return grouped(rows.map((p) => withoutWithheld(p, withheld)), (p) => ({
     id: p.id,
     boardNumber: p.boardNumber,
     result: p.result,
@@ -111,16 +117,17 @@ async function playerGames(roundIds: string[]): Promise<Map<string, MatchViewGam
     gameWeight: p.gameWeight,
     white: side(p.whitePlayer),
     black: side(p.blackPlayer),
-    live: p.broadcastGame?.status === "LIVE",
+    live: p.broadcastGames.some((g) => live.has(g.id)),
   }));
 }
 
-async function teamGames(tournamentId: string, rounds: readonly { id: string; status: string }[]): Promise<Map<string, MatchViewGame[]>> {
-  const rows = await db.teamPairing.findMany({
+async function teamGames(tournamentId: string, rounds: readonly { id: string; status: string }[], withheld: ReadonlySet<string>): Promise<Map<string, MatchViewGame[]>> {
+  const stored = await db.teamPairing.findMany({
     where: { roundId: { in: rounds.map((r) => r.id) } },
     orderBy: [{ koBracketSlot: "asc" }, { koMatchNumber: "asc" }, ...TEAM_MATCH_ORDER],
     include: { homeTeam: ENTRANT, awayTeam: ENTRANT, boardPairings: { orderBy: { boardNumber: "asc" } } },
   });
+  const rows = stored.map((m) => withoutWithheldBoards(m, withheld));
   const view = await loadPublicResultView(tournamentId, rows);
   const completed = new Set(rounds.filter((r) => r.status === "COMPLETED").map((r) => r.id));
   const place = new Map<string, number>();

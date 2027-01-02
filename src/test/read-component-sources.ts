@@ -51,6 +51,7 @@ export const COMPONENT_SOURCES: Record<ComponentEntry, readonly string[]> = {
     "src/components/pairing/player-card-body.tsx",
     "src/components/pairing/round-api.ts",
     "src/components/pairing/round-logic.ts",
+    "src/components/pairing/shown-round.ts",
     "src/components/pairing/use-round-data.ts",
     "src/components/pairing/round-loader.ts",
     "src/components/pairing/result-entry.ts",
@@ -76,6 +77,8 @@ export const COMPONENT_SOURCES: Record<ComponentEntry, readonly string[]> = {
     // docs/plans/knockout-live-tree.md
     "src/components/pairing/quick-results.tsx",
     "src/components/pairing/board-number.tsx",
+    "src/components/pairing/auto-entered.tsx",
+    "src/components/pairing/results-signal.ts",
     "src/components/pairing/board-notices.tsx",
     "src/components/pairing/use-board-move.ts",
     "src/components/pairing/use-page-refresh.ts",
@@ -97,6 +100,7 @@ export const COMPONENT_SOURCES: Record<ComponentEntry, readonly string[]> = {
     "src/components/pairing/player-card-body.tsx",
     "src/components/pairing/round-preview-logic.ts",
     // The shared hooks (docs/plans/entropy-refactoring-round-2.md, Issue 4).
+    "src/components/pairing/shown-round.ts",
     "src/components/pairing/use-round-data.ts",
     "src/components/pairing/use-generation-flow.ts",
     "src/components/pairing/use-round-lifecycle.ts",
@@ -104,6 +108,8 @@ export const COMPONENT_SOURCES: Record<ComponentEntry, readonly string[]> = {
     "src/components/pairing/chess960-banner.tsx",
     // docs/plans/knockout-live-tree.md
     "src/components/pairing/board-number.tsx",
+    "src/components/pairing/auto-entered.tsx",
+    "src/components/pairing/results-signal.ts",
     "src/components/pairing/quick-results.tsx",
     // TeamPairingsView's own pieces.
     "src/components/pairing/team-result-logic.ts",
@@ -113,6 +119,7 @@ export const COMPONENT_SOURCES: Record<ComponentEntry, readonly string[]> = {
   ],
   "src/components/pairing/knockout-view.tsx": [
     "src/components/pairing/knockout-view.tsx",
+    "src/components/pairing/shown-round.ts",
     "src/components/pairing/round-api.ts",
     "src/components/pairing/pairing-types.ts",
     "src/components/pairing/use-round-preview.ts",
@@ -131,6 +138,8 @@ export const COMPONENT_SOURCES: Record<ComponentEntry, readonly string[]> = {
     // docs/plans/knockout-live-tree.md
     "src/components/pairing/quick-results.tsx",
     "src/components/pairing/board-number.tsx",
+    "src/components/pairing/auto-entered.tsx",
+    "src/components/pairing/results-signal.ts",
     "src/components/pairing/board-notices.tsx",
     "src/components/pairing/use-board-move.ts",
     "src/components/pairing/use-page-refresh.ts",

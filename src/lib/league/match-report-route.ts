@@ -10,6 +10,7 @@
  * (`enterTeamResultsTx`), then the report columns and the trail
  * (`logReport`). Like lineup-route.ts this is a route helper: refusals exit.
  */
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
@@ -547,6 +548,7 @@ export const REPORT_MAILS_PER_MATCH_HOUR = 3;
 
 export async function afterReport(division: ReportDivision, outcome: ReportOutcome, options: { captainEntry: boolean; locale: string }): Promise<void> {
   if (outcome.wroteResults || outcome.roundCompleted) await syncTournamentStatus(division.id);
+  if (outcome.wroteResults) await broadcastFollowsResults(division.id, outcome.roundNumber);
   if (outcome.roundCompleted) fireNextRoundPaired(division.id, outcome.roundNumber);
   const match = { homeTeamId: outcome.homeTeamId, awayTeamId: outcome.awayTeamId, score: outcome.score };
   const captainEntered = outcome.after === "ENTERED" || (outcome.after === "CONFIRMED" && outcome.action === "enter");

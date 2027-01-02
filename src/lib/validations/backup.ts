@@ -74,6 +74,7 @@ const koTournamentFields = {
   encounterSections: z.string().max(4000).nullable().optional(),
   encounterInSchedule: z.boolean().optional(),
   roundPhases: z.string().max(4000).nullable().optional(),
+  byeRules: z.string().max(4000).nullable().optional(),
   koAllStartUpper: z.boolean().nullable().optional(),
   koUpperStartCount: z.number().int().nullable().optional(),
   koLowerStartCount: z.number().int().nullable().optional(),
@@ -116,6 +117,7 @@ const koPairingFields = {
   gameFormat: z.enum(["STANDARD", "RAPID", "BLITZ"]).nullable().optional(),
   gameTimeControl: z.string().nullable().optional(),
   gameWeight: z.number().positive().nullable().optional(),
+  byeRequested: z.boolean().nullable().optional(),
   chess960Sp: z.number().int().nullable().optional(),
   // The single games of an encounter (docs/plans/swiss-encounters.md); absent in older backups.
   encounterResults: storedEncounterSchema.nullable().optional(),

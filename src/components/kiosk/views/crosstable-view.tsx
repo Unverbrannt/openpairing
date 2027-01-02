@@ -1,5 +1,7 @@
 "use client";
 
+import { LiveRows } from "@/components/standings/live-rows";
+import { TableStatus } from "@/components/standings/table-status";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/i18n/use-format";
 import type { LocaleFormat } from "@/lib/locale-format";
@@ -25,9 +27,9 @@ const EMPTY_CELL: React.CSSProperties = {
 
 function shell(children: React.ReactNode) {
   return (
-    <div style={{ border: "1px solid var(--bg-rule)", background: "var(--bg-surface)", overflowX: "auto" }}>
+    <LiveRows style={{ border: "1px solid var(--bg-rule)", background: "var(--bg-surface)", overflowX: "auto" }}>
       {children}
-    </div>
+    </LiveRows>
   );
 }
 
@@ -65,7 +67,7 @@ function teamCrosstable(
       </thead>
       <tbody>
         {rows.map((row, i) => (
-          <tr key={row.teamId} className={i < 3 ? "lead" : ""}>
+          <tr key={row.teamId} className={i < 3 ? "lead" : ""} data-live-row={row.teamId}>
             <td className="num" style={CELL}>
               <span className="rank" style={{ fontSize: "0.875rem", minWidth: 24, padding: i < 3 ? "2px 6px" : 0 }}>
                 {row.rank}
@@ -129,7 +131,7 @@ function individualCrosstable(
       </thead>
       <tbody>
         {rows.map((row, i) => (
-          <tr key={row.playerId} className={i < 3 ? "lead" : ""}>
+          <tr key={row.playerId} className={i < 3 ? "lead" : ""} data-live-row={row.playerId}>
             <td className="num" style={CELL}>
               <span className="rank" style={{ fontSize: "0.875rem", minWidth: 24, padding: i < 3 ? "2px 6px" : 0 }}>
                 {row.rank}
@@ -172,6 +174,8 @@ export function KioskCrosstableView({
     deducted: tn("markLabel"),
   };
 
+  const status = snapshot.round !== null && <TableStatus at={{ round: snapshot.round, open: snapshot.open ?? null }} />;
+
   if (snapshot.variant === "grouped") {
     // A grouped round-robin stage (open issues A12): one crosstable per
     // StageGroup, headed by its label, stacked like the standings' groups.
@@ -180,6 +184,7 @@ export function KioskCrosstableView({
     }
     return (
       <div data-testid="kiosk-crosstable-grouped" style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        {status}
         {snapshot.kind === "team"
           ? snapshot.groups.map((g) => (
               <section key={g.groupId} data-testid="kiosk-crosstable-group">
@@ -207,12 +212,22 @@ export function KioskCrosstableView({
 
   if (snapshot.variant === "team") {
     // The league footnotes (Phase 2b review finding 12), as the standings show them.
-    return teamCrosstable(format, snapshot.rows, teamHeaders, undefined, {
-      notes: snapshot.notes ?? [],
-      title: tn("title"),
-      text: (note) => tn(note.key, note.params),
-    });
+    return (
+      <>
+        {status}
+        {teamCrosstable(format, snapshot.rows, teamHeaders, undefined, {
+          notes: snapshot.notes ?? [],
+          title: tn("title"),
+          text: (note) => tn(note.key, note.params),
+        })}
+      </>
+    );
   }
 
-  return individualCrosstable(format, snapshot.rows, { name: t("name"), rating: t("rating"), score: t("score") });
+  return (
+    <>
+      {status}
+      {individualCrosstable(format, snapshot.rows, { name: t("name"), rating: t("rating"), score: t("score") })}
+    </>
+  );
 }

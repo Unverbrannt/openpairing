@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
@@ -52,6 +53,7 @@ export const POST = route<Params>(
       data: { active: false },
     });
 
+    await keepStartingOrder(id);
     await logAudit({
       tournamentId: id,
       actor: userActor(session),

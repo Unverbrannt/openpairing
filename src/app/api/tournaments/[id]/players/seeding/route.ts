@@ -1,3 +1,4 @@
+import { keepOrderByHand } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
@@ -141,6 +142,7 @@ export const PATCH = route<Params>(
         });
       }
 
+      await keepOrderByHand(tx, id);
       const changes = playerIds.map((pid, i) => ({
         playerId: pid,
         old: previousRanks.get(pid) ?? 0,

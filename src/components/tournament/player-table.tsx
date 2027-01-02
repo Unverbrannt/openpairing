@@ -1,5 +1,6 @@
 "use client";
 
+import { isTeamSystem } from "@/lib/tournament-types";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -39,7 +40,7 @@ import { usePlayerActions } from "./use-player-actions";
  * player-table-dialogs.tsx. Scan tests read all of them through
  * readComponentSources (src/test/read-component-sources.ts).
  */
-export function PlayerTable({ tournamentId, tournamentType, isSchoolTournament = false, publicSlug, initialPlayers, ageGroups, ageClassCutoff, categories = [], sortingDisplay = DEFAULT_SORTING_DISPLAY, rrMode = "standard", rrSortOrder = "rank", rrGrouped = false, clubSeeded = false, hasRounds = false, fideRatingType, readOnly = false, moveTargets = [], hasEvent = false, initialSubgroups = [], pairingEngine, fideModeActive = false }: PlayerTableProps) {
+export function PlayerTable({ tournamentId, tournamentType, isSchoolTournament = false, publicSlug, initialPlayers, ageGroups, ageClassCutoff, categories = [], sortingDisplay = DEFAULT_SORTING_DISPLAY, rrMode = "standard", rrSortOrder = "rank", rrGrouped = false, clubSeeded = false, orderAutomatic = true, hasRounds = false, fideRatingType, ratingLists, readOnly = false, moveTargets = [], hasEvent = false, initialSubgroups = [], pairingEngine, fideModeActive = false }: PlayerTableProps) {
   const t = useTranslations("player");
   const tc = useTranslations("common");
   const th = useTranslations("arbiterHelp");
@@ -57,6 +58,7 @@ export function PlayerTable({ tournamentId, tournamentType, isSchoolTournament =
     hasRounds,
     fideRatingType,
     readOnly,
+    orderByHand: !orderAutomatic,
   });
   const {
     players,
@@ -125,6 +127,8 @@ export function PlayerTable({ tournamentId, tournamentType, isSchoolTournament =
         th,
         canMove,
         hasRounds,
+        fideRatingType,
+        ratingLists,
         isSchoolTournament,
         rrMode,
         readOnly,
@@ -230,12 +234,17 @@ export function PlayerTable({ tournamentId, tournamentType, isSchoolTournament =
         <p style={{ fontSize: "0.8125rem", color: "var(--bg-err)" }}>{deleteError}</p>
       )}
 
+      {!readOnly && !hasRounds && !isTeamSystem(tournamentType) && !clubSeeded && !startingOrderUnsorted && orderAutomatic && players.length > 1 && (
+        <p className="text-xs text-muted-foreground" data-testid="starting-order-automatic">
+          {t("orderAutomatic", { criterion: criterionLabel })}
+        </p>
+      )}
       {startingOrderUnsorted && (
         <StartingOrderNotice
           testId="starting-order-not-sorted"
-          message={t("startingOrderNotYetSorted", { criterion: criterionLabel })}
+          message={orderAutomatic ? t("startingOrderNotYetSorted", { criterion: criterionLabel }) : t("orderByHand")}
           actionLabel={t("resortStartingRank")}
-          onAction={handleResortPreRounds}
+          onAction={() => void handleResortPreRounds()}
           actionDisabled={resorting}
         />
       )}

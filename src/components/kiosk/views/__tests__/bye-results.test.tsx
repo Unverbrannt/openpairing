@@ -137,13 +137,13 @@ const ko = (s: KioskKoBracketSnapshot) => text(renderToStaticMarkup(<KioskKoBrac
 
 describe("kiosk latest results — byes", () => {
   it.each([
-    ["BYE", "1"],
-    ["HALF_POINT_BYE", "½"],
-    ["ZERO_POINT_BYE", "0"],
-  ])("an individual %s shows the bye label and %s, not the enum", (result, points) => {
+    ["BYE", "1", "kiosk.bye"],
+    ["HALF_POINT_BYE", "½", "byes.label"],
+    ["ZERO_POINT_BYE", "0", "byes.label"],
+  ])("an individual %s shows the bye label and %s, not the enum", (result, points, label) => {
     const shown = latest(latestIndividual(result, null));
     expect(shown).not.toMatch(RAW_ENUM);
-    expect(shown).toBe(`R3 · kiosk.board 7 Alice vs kiosk.bye ${points}`);
+    expect(shown).toBe(`R3 · kiosk.board 7 Alice vs ${label} ${points}`);
   });
 
   it("a team bye shows the bye label and the match score", () => {

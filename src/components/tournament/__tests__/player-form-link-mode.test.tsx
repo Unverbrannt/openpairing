@@ -86,6 +86,8 @@ vi.mock("@/lib/client/api-fetch", () => ({
 
 // PlayerForm gets a stub (its props are read from PlayerForm's element
 // tree); the modal's own tests below mount the real one (vi.importActual).
+// The byes of the player load by themselves; they have their own browser check.
+vi.mock("@/components/byes/player-bye-editor", () => ({ PlayerByeEditor: () => <div data-mounted="PlayerByeEditor" /> }));
 vi.mock("../player-search-modal", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../player-search-modal")>()),
   PlayerSearchModal: () => <div data-mounted="PlayerSearchModal" />,

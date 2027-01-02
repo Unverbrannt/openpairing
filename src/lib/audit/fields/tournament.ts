@@ -48,6 +48,7 @@ export const AUDIT_TOURNAMENT_FIELDS = {
   koRoundSections: true,
   encounterSections: true,
   roundPhases: true,
+  byeRules: true,
   koAllStartUpper: true,
   wamGameForm: true,
   registrationRequiredFields: true,

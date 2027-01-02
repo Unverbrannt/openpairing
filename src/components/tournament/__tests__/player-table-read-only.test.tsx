@@ -35,6 +35,7 @@ vi.mock("@tanstack/react-table", async (importOriginal) => {
   };
 });
 
+vi.mock("@/lib/byes/store", () => ({ loadByeBoard: async () => [] }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/tournaments/t1/players",
@@ -99,6 +100,7 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn(async () => null) }));
 const getTournamentAccess = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/tournament-access", () => ({ getTournamentAccess }));
 
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: vi.fn(async () => "v") }));
 vi.mock("@/lib/club-rating/seeding", () => ({ isSeededByClubRating: vi.fn(async () => false) }));
 
 import { PlayerTable } from "../player-table";

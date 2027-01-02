@@ -4,7 +4,7 @@ How to get live games from a DGT LiveChess 2 server into OpenPairing2.
 Plan: `docs/plans/live-game-broadcast.md` (Part B). QA:
 `docs/qa/live-game-broadcast.md`.
 
-There are two topologies. Pick by where OpenPairing2 runs.
+Pick by where LiveChess runs and where OpenPairing2 runs.
 
 ## A. PGN URL (simplest — try this first)
 
@@ -16,25 +16,31 @@ continuously-updated PGN URL, you don't need LiveChess at all:
    leave "whole tournament" to let the PGN's `Round` tags decide).
 3. **Resume** the source. The server polls it and matches games to pairings.
 
-## B. DGT LiveChess 2 (WebSocket)
+## B. DGT LiveChess 2
 
-LiveChess 2 serves a WebSocket API on the venue LAN
-(`ws://<host>:1982/api/v1.0`). How you reach it depends on the deployment.
+Any address LiveChess shows works: the viewer
+(`http://localhost:1982/liveviewer/index.html`), a web service
+(`http://localhost:1982/service/<id>/`), or `host:port`.
 
-### B1. Direct — OpenPairing2 is on the venue LAN
+### B1. LiveChess on the computer the Broadcast tab is open on (localhost)
 
-(e.g. running on the arbiter laptop)
+Works wherever OpenPairing2 runs, also hosted.
 
-1. Broadcast tab → **Source type: DGT LiveChess**.
-2. Enter the LiveChess address (`192.168.1.50:1982`, or `host:port`).
-3. **Test connection** to confirm the server is reachable.
-4. **Resume** the source. OpenPairing2 connects out to LiveChess, subscribes
-   to the board feeds, and ingests them. The source auto-reconnects if the
-   venue Wi-Fi blips; `lastError` shows the most recent problem.
+1. Broadcast tab → **Source type: DGT LiveChess**, paste the address.
+2. **Find games** shows each game and the pairing it would go to; **Start**.
+3. Keep the page and LiveChess open. Chrome and Edge may ask once for access to
+   the local network. Firefox and Safari may refuse a local address on an https
+   page; use Chrome or Edge then.
+
+### B1b. LiveChess on another computer, OpenPairing2 in the same network
+
+1. Enter that computer's address (`192.168.1.50:1982`), **Test connection**,
+   add the source and **Resume** it. The server reads it every few seconds.
 
 ### B2. Venue relay — OpenPairing2 is cloud-hosted
 
-A cloud server cannot reach the venue LAN, so run a small relay at the venue
+Only needed when nobody can keep the Broadcast tab open on the LiveChess
+computer (otherwise: B1). A cloud server cannot reach the venue LAN, so run a small relay at the venue
 that connects to LiveChess locally and forwards normalized updates to the
 cloud over HTTPS.
 
@@ -60,8 +66,9 @@ The ingest endpoint is rate-limited (~120 req/min per token) and accepts a
 
 ## Matching, results, and downloads (all topologies)
 
-- Games match to pairings by **venue board number + offset** first, then by
-  **player names**. Unmatched games surface first in the Broadcast tab's
+- Games match to pairings by FIDE ID, then by both **player names** (the **Elo**
+  decides between equal names and helps with a misspelled one), then by **venue
+  board number + offset**. Unmatched games surface first in the Broadcast tab's
   table with a manual pairing picker.
 - For team events, venue boards are global 1..N across matches in published
   order; set a **board-number offset** if the venue numbers differ.
@@ -73,11 +80,8 @@ The ingest endpoint is rate-limited (~120 req/min per token) and accepts a
 
 ## Notes / limits
 
-- The LiveChess WebSocket protocol is community-documented and unversioned;
-  the adapter is isolated and may need tuning against a specific LiveChess
-  build. Record a session (see
-  `src/lib/broadcast/__tests__/fixtures/real/dgt-livechess-ws/README.md`) to
-  harden it.
+- Checked against LiveChess 2.2.11 (recorded session:
+  `src/lib/broadcast/__tests__/fixtures/real/dgt-livechess-ws/`).
 - The poller and the relay connection are **single-replica** (same caveat as
   `src/lib/jobs/runner.ts`).
 - LiveChess takebacks (a shorter move list than stored) are accepted and

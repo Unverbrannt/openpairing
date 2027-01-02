@@ -5,8 +5,10 @@ import { dropRoundsAfter } from "./score-before";
 import type { RoundData, RoundSummary } from "./pairing-types";
 import { getRound } from "./round-api";
 import { keepListedRounds, unlistedRoundNumbers, withRoundStatus } from "./round-logic";
+import { useShowsRound } from "./shown-round";
 import { createRoundLoader, type RoundLoadOptions, type RoundLoadPorts } from "./round-loader";
 import { createResultEntry, pairingResultCell, type ResultCell, type ResultEntryInput } from "./result-entry";
+import { useResultsChanged } from "./results-signal";
 
 /** What the round state needs from a round's data (an individual or a team round). */
 export interface RoundDataAdapter<R> {
@@ -59,6 +61,7 @@ export function useRoundData<R extends { roundNumber: number; status: string } =
       ? nonPending[nonPending.length - 1].roundNumber
       : null;
   });
+  useShowsRound(tournamentId, selectedRound);
   const [roundData, setRoundData] = useState<R | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -217,6 +220,11 @@ export function useRoundData<R extends { roundNumber: number; status: string } =
   function refreshRound(roundNumber: number, opts?: RoundLoadOptions) {
     return roundLoader.refresh(roundNumber, roundPorts(roundNumber), opts);
   }
+
+  // Entered by a live board or on another computer.
+  useResultsChanged(() => {
+    if (selectedRound !== null) void refreshRound(selectedRound, { quiet: true });
+  });
 
   /**
    * Enter one game result (optimistic update, PATCH, answer or rollback).

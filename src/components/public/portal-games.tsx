@@ -1,5 +1,6 @@
 "use client";
 
+import { useByeLabel } from "@/components/byes/use-bye-label";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -67,6 +68,8 @@ export function PortalGames({
   onUpdate,
 }: PortalGamesProps) {
   const t = useTranslations("portalGames");
+  const tPairing = useTranslations("pairing");
+  const byeOf = useByeLabel(tPairing("bye"));
   const tc = useTranslations("common");
 
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
@@ -180,7 +183,7 @@ export function PortalGames({
 
         const isWhite = myPlayerId === pairing.whitePlayer.id;
         const opponentName = isWhite
-          ? pairing.blackPlayer?.name || "BYE"
+          ? pairing.blackPlayer?.name || byeOf(pairing)
           : pairing.whitePlayer.name;
 
         return (

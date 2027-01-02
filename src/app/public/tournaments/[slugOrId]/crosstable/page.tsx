@@ -1,3 +1,13 @@
+import { RatingMark } from "@/components/rating/rating-mark";
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
+import { LiveRefresher } from "@/components/standings/live-refresher";
+import { LiveRows } from "@/components/standings/live-rows";
+import { TableStatus } from "@/components/standings/table-status";
+import { visitorView } from "@/lib/broadcast/viewer";
+import { loadIsLeagueDivision } from "@/lib/league/played-matches-load";
+import { liveVersion } from "@/lib/standings/live-version";
+import { loadTableState, scopeAt } from "@/lib/standings/table-state";
+import { ByeRounds } from "@/components/byes/bye-rounds";
 import { PlayerName } from "@/components/pairing/player-card";
 import { loadLeagueTableNotes } from "@/lib/league/penalties";
 import { TranslatedDeductionMark, TranslatedLeagueTableNotes } from "@/components/league/translated-table-notes";
@@ -41,13 +51,11 @@ import { loadChromeData } from "@/lib/public/chrome-data";
 import { PublicTournamentChrome } from "@/components/public/public-tournament-chrome";
 import { buildPageTitle } from "@/lib/metadata/page-title";
 import { getPublicTournamentMeta, tournamentContexts } from "@/lib/metadata/tournament-meta";
-import { fideFlavor, type FideFlavor } from "@/lib/public/fide-flavor";
 import type { StandingsScope } from "@/lib/tiebreak/types";
 import { StageTabs } from "@/components/tournament/stage-tabs";
 // Server-safe: `stage-tabs.tsx` is a client module and its exports cannot be
 // CALLED from a Server Component (only rendered).
 import { buildStageTabs, stageTabHref, withQuery } from "@/lib/stages/stage-tabs-model";
-import { loadCompletedRounds } from "@/lib/stages/completed-rounds";
 import {
   loadPublicStagePipeline,
   resolvePublicStageScope,
@@ -163,10 +171,18 @@ export default async function PublicCrosstablePage({
 
   // A public table (team leagues, Phase 5 review M1): captain reports the
   // division does not release before approval are held back.
-  const completedRounds = await loadCompletedRounds(tournament.id, selectedStage?.id, undefined, {
+  const seen = await visitorView(tournament.id);
+  const state = await loadTableState(tournament.id, selectedStage?.id, {
     type: selectedStage?.pairingSystem ?? tournament.type,
+    rrMode: tournament.rrMode,
+    view: seen,
     publicView: true,
+    league: await loadIsLeagueDivision(tournament),
   });
+  const completedRounds = state.rounds;
+  const at = state.at();
+  const live = at?.live;
+  const refresher = <LiveRefresher url={`/api/public/tournaments/${slugOrId}/live-version`} version={await liveVersion(tournament.id, seen)} />;
 
   const ChromeBar = (
     <PublicTournamentChrome
@@ -213,6 +229,7 @@ export default async function PublicCrosstablePage({
           {stageTabStrip}
           {/* A bracket stage with played rounds: no crosstable, but its progress table (F-C3). */}
           {completedRounds.length > 0 ? viewToggle : null}
+          {refresher}
           <div className="bg-empty">
             <h3>
               {isBracketStage && !showProgress
@@ -239,17 +256,19 @@ export default async function PublicCrosstablePage({
         ? await resolveSingleStageGroups(tournament.id, tournament.type, isTeam ? "team" : "individual")
         : null;
   const stageScope: StandingsScope | undefined =
-    resolvedScope?.variant === "single" ? resolvedScope.scope : undefined;
+    scopeAt(resolvedScope?.variant === "single" ? resolvedScope.scope : undefined, at);
   // A WAM's groups are its players' labels, a table each like in the reports.
   const isWam = isSystem(selectedStage?.pairingSystem ?? tournament.type, "WAM");
   const wamStageId = isWam ? (selectedStage?.id ?? (await loadImplicitStageId(tournament.id))) : null;
   const wamScopes = isWam && (wamStageId || completedRounds.length === 0) ? await loadWamGroupScopes(tournament.id, wamStageId) : null;
   const wamView = wamScopes ? wamGroupView(wamScopes.map((g) => ({ group: g.label })), groupParam) : null;
-  const groupScopes = wamScopes
-    ? inGroupOnShow(wamScopes, wamView, (g) => g.label)
-    : resolvedScope?.variant === "grouped"
-      ? resolvedScope.groups.map(({ group, scope }) => ({ id: group.id, label: group.label, scope }))
-      : [];
+  const groupScopes = (
+    wamScopes
+      ? inGroupOnShow(wamScopes, wamView, (g) => g.label)
+      : resolvedScope?.variant === "grouped"
+        ? resolvedScope.groups.map(({ group, scope }) => ({ id: group.id, label: group.label, scope }))
+        : []
+  ).map((g) => (live ? { ...g, scope: { ...g.scope, live } } : g));
 
   return (
     <>
@@ -258,6 +277,8 @@ export default async function PublicCrosstablePage({
         <style>{`@media print { @page { size: A4 landscape; } }`}</style>
         {stageTabStrip}
         {viewToggle}
+        {refresher}
+        {at && <TableStatus at={at} />}
         {wamView && <WamGroupBar view={wamView} />}
         {groupScopes.length > 0 ? (
           // A grouped stage: one table per group, in StageGroup.index order,
@@ -293,7 +314,6 @@ export default async function PublicCrosstablePage({
                     tournamentId={tournament.id}
                     system={selectedStage?.pairingSystem ?? tournament.type}
                     round={lastRound}
-                    flavor={fideFlavor(tournament)}
                     scope={g.scope}
                     stageId={selectedStage?.id}
                     group={g.label}
@@ -329,7 +349,6 @@ export default async function PublicCrosstablePage({
             tournamentId={tournament.id}
             system={selectedStage?.pairingSystem ?? tournament.type}
             round={lastRound}
-            flavor={fideFlavor(tournament)}
             scope={stageScope}
             stageId={selectedStage?.id}
           />
@@ -348,7 +367,6 @@ async function IndividualCrosstable({
   tournamentId,
   system,
   round,
-  flavor,
   scope,
   stageId,
   group,
@@ -362,7 +380,6 @@ async function IndividualCrosstable({
    */
   system: string;
   round: number;
-  flavor: FideFlavor;
   /** Stage scope for a multi-stage pipeline; undefined for a classic tournament. */
   scope?: StandingsScope;
   /** Restricts the games folded into the matrix to one stage's rounds. */
@@ -376,9 +393,10 @@ async function IndividualCrosstable({
       ? await loadGroupStandings(tournamentId, system, { label: group, scope }, round)
       : await loadScoreStandings(tournamentId, false, round, scope);
   const standings = await rankStandingsByBracket(scoreStandings, tournamentId, system, { stageId, upToRound: round });
-  const roundPairings = await loadCrosstableRounds(tournamentId, { upToRound: round, stageId });
+  const roundPairings = await loadCrosstableRounds(tournamentId, { upToRound: round, stageId, ...(scope?.live ? { live: scope.live } : {}) });
 
   const rows = buildCrosstableMatrix(standings.rows, roundPairings);
+  const used = await loadUsedRatings(tournamentId);
   const tr = await getTranslations("reports");
   const tCount = await getTranslations("count");
   const tc = await getTranslations("common");
@@ -397,13 +415,13 @@ async function IndividualCrosstable({
           {tr("crosstable")} <span className="count">{tCount("players", { count: rows.length })}</span>
         </h2>
       )}
-      <div style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
+      <LiveRows style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
         <table className="bg-table" style={{ fontSize: "0.75rem" }} {...labelledBy(groupId)}>
           <thead>
             <tr>
               <th className="rank">#</th>
               <th>{tc("name")}</th>
-              <th className="right">{tT("ratingHeaderShortFide", { fideType: flavor })}</th>
+              <th className="right">{tT("ratingHeaderShortFide", { fideType: used.head ?? "NONE" })}</th>
               <th className="right">{ts("pts")}</th>
               {rows.length > 0 &&
                 rows[0].cells.map((_, i) => (
@@ -415,11 +433,12 @@ async function IndividualCrosstable({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.playerId}>
+              <tr key={row.playerId} data-live-row={row.playerId}>
                 <td className="num">{row.rank}</td>
-                <td style={{ fontWeight: 500, whiteSpace: "nowrap" }}><PlayerName id={row.playerId} name={row.name} /></td>
+                <td style={{ fontWeight: 500, whiteSpace: "nowrap" }}><PlayerName id={row.playerId} name={row.name} /><ByeRounds byes={row.byes} /></td>
                 <td className="num right" style={{ color: "var(--bg-muted)" }}>
                   {row.rating}
+                  <RatingMark from={used.mark(row.playerId)} />
                 </td>
                 <td className="num right" style={{ fontWeight: 700 }}>
                   {format.score(row.score)}
@@ -441,7 +460,7 @@ async function IndividualCrosstable({
             ))}
           </tbody>
         </table>
-      </div>
+      </LiveRows>
     </>
   );
 }
@@ -473,6 +492,7 @@ async function TeamCrosstable({
     upToRound: round,
     stageId,
     type: system,
+    ...(scope?.live ? { live: scope.live } : {}),
     holdBackUnreleased: (scoreStandings.reportCounts?.held ?? 0) > 0,
   });
 
@@ -496,7 +516,7 @@ async function TeamCrosstable({
           {tr("crosstable")} <span className="count">{tCount("teams", { count: teamRows.length })}</span>
         </h2>
       )}
-      <div style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
+      <LiveRows style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
         <table className="bg-table" style={{ fontSize: "0.75rem" }} {...labelledBy(groupId)}>
           <thead>
             <tr>
@@ -513,7 +533,7 @@ async function TeamCrosstable({
           </thead>
           <tbody>
             {teamRows.map((row) => (
-              <tr key={row.teamId}>
+              <tr key={row.teamId} data-live-row={row.teamId}>
                 <td className="num">{row.rank}</td>
                 <td style={{ fontWeight: 500, whiteSpace: "nowrap" }}>
                   {row.name}
@@ -541,7 +561,7 @@ async function TeamCrosstable({
             ))}
           </tbody>
         </table>
-      </div>
+      </LiveRows>
       <StruckLegend show={teamCrosstableHasStruck(teamRows)} text={tr("struckLegend")} />
       <TranslatedLeagueTableNotes notes={notes} />
     </>
@@ -638,7 +658,7 @@ async function IndividualProgress({
           </span>
         </h2>
       )}
-      <div style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
+      <LiveRows style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
         <table className="bg-table" style={{ fontSize: "0.75rem" }} data-testid="progress-table" {...labelledBy(groupId)}>
           <thead>
             <tr>
@@ -654,7 +674,7 @@ async function IndividualProgress({
           </thead>
           <tbody>
             {table.rows.map((row) => (
-              <tr key={row.playerId}>
+              <tr key={row.playerId} data-live-row={row.playerId}>
                 <td className="num">{row.position}</td>
                 <th
                   scope="row"
@@ -682,7 +702,7 @@ async function IndividualProgress({
             ))}
           </tbody>
         </table>
-      </div>
+      </LiveRows>
       <p style={{ marginTop: 8, fontSize: "0.6875rem", color: "var(--bg-muted)" }}>
         {tr("progressLegend", colors)}
       </p>
@@ -724,7 +744,7 @@ async function TeamProgress({
           </span>
         </h2>
       )}
-      <div style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
+      <LiveRows style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
         <table className="bg-table" style={{ fontSize: "0.75rem" }} data-testid="progress-table" {...labelledBy(groupId)}>
           <thead>
             <tr>
@@ -741,7 +761,7 @@ async function TeamProgress({
           </thead>
           <tbody>
             {table.rows.map((row) => (
-              <tr key={row.teamId}>
+              <tr key={row.teamId} data-live-row={row.teamId}>
                 <td className="num">{row.position}</td>
                 <th
                   scope="row"
@@ -775,7 +795,7 @@ async function TeamProgress({
             ))}
           </tbody>
         </table>
-      </div>
+      </LiveRows>
       <p style={{ marginTop: 8, fontSize: "0.6875rem", color: "var(--bg-muted)" }}>
         {tr("progressTeamLegend")}
       </p>
@@ -825,7 +845,7 @@ async function KnockoutProgress({
           {tCount(table.team ? "teams" : "players", { count: table.rows.length })}
         </span>
       </h2>
-      <div style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
+      <LiveRows style={{ border: "1px solid var(--bg-rule)", overflow: "auto" }}>
         <table className="bg-table" style={{ fontSize: "0.75rem" }} data-testid="knockout-progress-table">
           <thead>
             <tr>
@@ -841,7 +861,7 @@ async function KnockoutProgress({
           </thead>
           <tbody>
             {table.rows.map((row) => (
-              <tr key={row.entrantId}>
+              <tr key={row.entrantId} data-live-row={row.entrantId}>
                 <td className="num">{row.position}</td>
                 <th
                   scope="row"
@@ -869,7 +889,7 @@ async function KnockoutProgress({
             ))}
           </tbody>
         </table>
-      </div>
+      </LiveRows>
       <p style={{ marginTop: 8, fontSize: "0.6875rem", color: "var(--bg-muted)" }}>
         {table.team ? tr("progressKoTeamLegend") : tr("progressKoLegend", { white: labels.white, black: labels.black })}
       </p>

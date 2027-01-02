@@ -1,4 +1,7 @@
 /** What the "Stages" page shows: the table of the stage, the rules, and the further stages. */
+import { visitorView } from "@/lib/broadcast/viewer";
+import { withheldResults } from "@/lib/broadcast/withheld";
+import type { LiveScope } from "@/lib/standings/live-rounds";
 import { readSwissGroups, type GroupedPlayer, type SwissGroupMode } from "@/lib/swiss-groups/assign";
 import { loadSwissField } from "@/lib/swiss-groups/round";
 import { db } from "@/lib/db";
@@ -113,12 +116,15 @@ export async function loadFollowUps(tournamentId: string, options: { publicView?
   const stage = stages[stages.length - 1];
   let ranking: StageRanking = [];
   let complete = false;
+  const live: LiveScope = { withheld: options.publicView ? await withheldResults(await visitorView(tournamentId), { tournamentId }) : new Set<string>() };
   if (stage && rounds > 0) {
     const ctx = { ...(await loadStageContext(tournament, stage)), ...(options.publicView ? { publicView: true } : {}) };
     const engine = getStageEngine(stage.pairingSystem);
     try {
       complete = tournament.status === "COMPLETED" || (await engine.isComplete(ctx));
-      ranking = await engine.rankStage(complete ? ctx : { ...ctx, live: true });
+      // The last results are not public yet: still as things stand.
+      if (live.withheld.size > 0) complete = false;
+      ranking = await engine.rankStage(complete ? ctx : { ...ctx, live: live.withheld.size > 0 ? live : true });
     } catch (err) {
       if (!isStageError(err)) throw err;
     }
@@ -129,7 +135,7 @@ export async function loadFollowUps(tournamentId: string, options: { publicView?
 
   // Groups are compared by what was scored of what was possible.
   if (placed.groups.length > 1) {
-    const relative = await loadRelativeScores(tournament, stage, !complete);
+    const relative = await loadRelativeScores(tournament, stage, complete ? null : live);
     placed.entrants = placed.entrants.map((e) => ({ ...e, points: 0, possible: 0, ...relative.get(e.id) }));
   }
 

@@ -16,6 +16,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { db } from "@/lib/db";
+import { PAIRING_GAME_SELECT } from "@/lib/broadcast/phase";
 import { loadRound } from "../load-round";
 
 const tournamentFindUnique = vi.mocked(db.tournament.findUnique);
@@ -32,7 +33,8 @@ const FORMER_PAIRINGS = {
   include: {
     whitePlayer: PLAYER,
     blackPlayer: PLAYER,
-    broadcastGame: { select: { id: true, status: true } },
+    // One per game of an encounter (the answer keeps the one on show as `broadcastGame`).
+    broadcastGames: { select: PAIRING_GAME_SELECT },
     // Online play: a started game locks its pairing in the editors.
     onlineGame: { select: { status: true } },
   },
@@ -62,25 +64,28 @@ const FORMER_TEAM_PAIRINGS = {
       include: {
         whitePlayer: PLAYER,
         blackPlayer: PLAYER,
-        broadcastGame: { select: { id: true, status: true } },
+        broadcastGame: { select: PAIRING_GAME_SELECT },
         onlineGame: { select: { status: true } },
       },
     },
   },
 };
 
+/** Each pairing with the one broadcast game the lists show: the live one. */
+const ANSWER = { id: "r3", pairings: [{ id: "p1", broadcastGame: { id: "g2", status: "LIVE", autoEntered: false } }, { id: "p2", broadcastGame: null }] };
+
 const WHERE = { tournamentId_roundNumber: { tournamentId: "t1", roundNumber: 3 } };
 
 beforeEach(() => {
   tournamentFindUnique.mockReset();
   roundFindUnique.mockReset();
-  roundFindUnique.mockResolvedValue({ id: "r3" } as never);
+  roundFindUnique.mockResolvedValue({ id: "r3", pairings: [{ id: "p1", broadcastGames: [{ id: "g1", status: "FINISHED", moveCount: 30, autoEnteredAt: null }, { id: "g2", status: "LIVE", moveCount: 3, autoEnteredAt: null }] }, { id: "p2", broadcastGames: [] }] } as never);
 });
 
 describe("loadRound", () => {
   it("teamMatches, a team tournament: the type read first, then the round route's former query", async () => {
     tournamentFindUnique.mockResolvedValue({ type: "SWISS_TEAM" } as never);
-    expect(await loadRound("t1", 3, { teamMatches: true })).toEqual({ id: "r3" });
+    expect(await loadRound("t1", 3, { teamMatches: true })).toEqual(ANSWER);
     expect(tournamentFindUnique).toHaveBeenCalledWith({ where: { id: "t1" }, select: { type: true } });
     expect(roundFindUnique).toHaveBeenCalledWith({
       where: WHERE,
@@ -114,7 +119,7 @@ describe("loadRound", () => {
   });
 
   it("without teamMatches: no type read, the colour swap's former query", async () => {
-    expect(await loadRound("t1", 3, { teamMatches: false })).toEqual({ id: "r3" });
+    expect(await loadRound("t1", 3, { teamMatches: false })).toEqual(ANSWER);
     expect(tournamentFindUnique).not.toHaveBeenCalled();
     expect(roundFindUnique).toHaveBeenCalledWith({ where: WHERE, include: { pairings: FORMER_PAIRINGS } });
   });

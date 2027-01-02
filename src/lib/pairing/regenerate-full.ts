@@ -1,3 +1,4 @@
+import { requestedByeResults } from "@/lib/byes/store";
 import { stampRoundPhase } from "@/lib/match-format/stamp";
 import { NextResponse } from "next/server";
 import type { Prisma, Round, SortingDisplay, Tournament } from "@/generated/prisma/client";
@@ -205,7 +206,7 @@ export async function planFullRegenerate(args: {
   }
 
   const byeResult = args.swiss ? allocatedByeResult(tournament) : getByeResult(tournament.pointsForBye);
-  const requestedByeResult = getByeResult(tournament.pointsForRequestedBye);
+  const requestedByeResult = await requestedByeResults(db, tournament, roundNumber, [...excludedPlayerIds]);
 
   // The new rows: the engine's games, its byes, then the requested byes.
   const rows: PlannedPairing[] = [];
@@ -224,6 +225,7 @@ export async function planFullRegenerate(args: {
       whitePlayerId: bye.player,
       blackPlayerId: null,
       result: byeResult,
+      ...(byeResult === "BYE" ? {} : { byeRequested: false }),
     });
   }
   // A withdrawn player gets no row, even with an exclusion still on file
@@ -240,6 +242,7 @@ export async function planFullRegenerate(args: {
       whitePlayerId: row.whitePlayerId,
       blackPlayerId: row.blackPlayerId,
       result: row.result,
+      byeRequested: true,
     });
   }
 

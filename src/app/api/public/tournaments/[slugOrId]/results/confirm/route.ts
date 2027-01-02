@@ -1,3 +1,4 @@
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { resolvePublicTournamentForApi } from "@/lib/public/resolve-public-tournament";
@@ -345,6 +346,7 @@ export const POST = route<Params>(
       }
     });
 
+    await broadcastFollowsResults(tournament.id, submission.pairing.round.roundNumber);
     if (roundCompleted) fireNextRoundPaired(tournament.id, submission.pairing.round.roundNumber);
 
     // Best-effort cache invalidation for the public landing highlights reel.

@@ -83,6 +83,9 @@ export function PlayerTableDialogs({
     resortDialogOpen,
     setResortDialogOpen,
     handleResortConfirmed,
+    replaceOrderOpen,
+    setReplaceOrderOpen,
+    handleResortPreRounds,
     bulkConfirm,
     bulkPending,
     setBulkConfirm,
@@ -106,6 +109,21 @@ export function PlayerTableDialogs({
           onWorkaround={handleBlockWorkaround}
           actionIds={blockActionIds}
         />
+      )}
+
+      {!readOnly && (
+        <AlertDialog open={replaceOrderOpen} onOpenChange={setReplaceOrderOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("orderByHandTitle")}</AlertDialogTitle>
+              <AlertDialogDescription>{t("orderByHandWarning")}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => void handleResortPreRounds(true)}>{t("resortStartingRank")}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
 
       {/* Player Form Sheet */}

@@ -1,3 +1,4 @@
+import { ByeRounds } from "@/components/byes/bye-rounds";
 import { PlayerName } from "@/components/pairing/player-card";
 import { ReportHeader } from "./report-header";
 import {
@@ -21,6 +22,7 @@ interface CrosstableReportProps {
     dateFrom: Date | null;
     dateTo: Date | null;
     location: string | null;
+    ratingName?: string;
   };
   rows: CrosstableRow[];
   teamRows: TeamCrosstableRow[];
@@ -54,13 +56,13 @@ export function CrosstableReport({
       {isTeam ? (
         <TeamCrosstableTable rows={teamRows} notes={teamNotes} zones={zones} />
       ) : (
-        <IndividualCrosstableTable rows={rows} />
+        <IndividualCrosstableTable rows={rows} ratingName={tournament.ratingName} />
       )}
     </div>
   );
 }
 
-function IndividualCrosstableTable({ rows }: { rows: CrosstableRow[] }) {
+function IndividualCrosstableTable({ rows, ratingName }: { rows: CrosstableRow[]; ratingName?: string }) {
   const t = useTranslations("reports");
   const format = useFormat();
   if (rows.length === 0) {
@@ -75,7 +77,7 @@ function IndividualCrosstableTable({ rows }: { rows: CrosstableRow[] }) {
             <tr className="border-b bg-muted/50">
               <th className="px-2 py-1.5 text-left font-medium">{t("progressColRank")}</th>
               <th className="px-2 py-1.5 text-left font-medium">{t("progressColName")}</th>
-              <th className="px-2 py-1.5 text-right font-medium">{t("leagueStatsColRating")}</th>
+              <th className="px-2 py-1.5 text-right font-medium">{ratingName ?? t("leagueStatsColRating")}</th>
               <th className="px-2 py-1.5 text-right font-medium">{t("progressColPoints")}</th>
               {rows.map((_, i) => (
                 <th
@@ -93,6 +95,7 @@ function IndividualCrosstableTable({ rows }: { rows: CrosstableRow[] }) {
                 <td className="px-2 py-1 tabular-nums">{row.rank}</td>
                 <td className="px-2 py-1 font-medium whitespace-nowrap">
                   <PlayerName id={row.playerId} name={row.name} />
+                  <ByeRounds byes={row.byes} />
                 </td>
                 <td className="px-2 py-1 text-right tabular-nums">
                   {row.rating}

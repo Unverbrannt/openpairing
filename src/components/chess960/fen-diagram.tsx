@@ -1,3 +1,4 @@
+import { piecesOf } from "@/lib/broadcast/board-motion";
 import { PIECE_MARKUP, PIECE_VIEWBOX_SIZE, type PieceCode } from "./piece-paths";
 
 /** The board colours, shared with the online play board (`online/play-board.tsx`). */
@@ -7,6 +8,17 @@ export const HIGHLIGHT = "rgba(155, 199, 0, 0.45)";
 
 const FEN_PIECES = new Set(["k", "q", "r", "b", "n", "p"]);
 
+export interface FenDiagramProps {
+  fen: string;
+  size?: number | string;
+  className?: string;
+  /** Algebraic squares to tint, e.g. the last move's from/to ("e2", "e4"). */
+  highlightSquares?: string[];
+  /** Squares whose pieces are drawn above the others (`AnimatedBoard`). */
+  raised?: readonly string[];
+  ariaLabel?: string;
+}
+
 /**
  * Static SVG diagram of an arbitrary FEN position. Pure presentational
  * Server Component — no client JS, prints natively, deterministic across
@@ -15,41 +27,17 @@ const FEN_PIECES = new Set(["k", "q", "r", "b", "n", "p"]);
  * Only the piece-placement field of the FEN is read; invalid rows render
  * as empty rather than throwing (live broadcast data is external input).
  */
-export function FenDiagram({
-  fen,
-  size = 192,
-  className,
-  highlightSquares = [],
-  ariaLabel,
-}: {
-  fen: string;
-  size?: number | string;
-  className?: string;
-  /** Algebraic squares to tint, e.g. the last move's from/to ("e2", "e4"). */
-  highlightSquares?: string[];
-  ariaLabel?: string;
-}) {
+export function FenDiagram({ fen, size = 192, className, highlightSquares = [], raised = [], ariaLabel }: FenDiagramProps) {
   const square = PIECE_VIEWBOX_SIZE;
   const board = 8 * square;
 
   // rank 8 at the top (SVG rank index 0), rank 1 at the bottom (index 7)
-  const pieces: Array<{ code: PieceCode; file: number; rank: number }> = [];
-  const rows = (fen.trim().split(/\s+/)[0] ?? "").split("/").slice(0, 8);
-  rows.forEach((row, rank) => {
-    let file = 0;
-    for (const ch of row) {
-      if (file >= 8) break;
-      if (/\d/.test(ch)) {
-        file += Number.parseInt(ch, 10);
-        continue;
-      }
-      if (FEN_PIECES.has(ch.toLowerCase())) {
-        const color = ch === ch.toUpperCase() ? "w" : "b";
-        pieces.push({ code: `${color}${ch.toUpperCase()}` as PieceCode, file, rank });
-      }
-      file += 1;
-    }
-  });
+  const pieces = [...piecesOf(fen)].flatMap(([name, letter]) =>
+    FEN_PIECES.has(letter.toLowerCase())
+      ? [{ name, code: `${letter === letter.toUpperCase() ? "w" : "b"}${letter.toUpperCase()}` as PieceCode, file: name.charCodeAt(0) - 97, rank: 8 - Number(name[1]) }]
+      : [],
+  );
+  if (raised.length > 0) pieces.sort((a, b) => Number(raised.includes(a.name)) - Number(raised.includes(b.name)));
 
   const highlights = highlightSquares
     .map((name) => {
@@ -95,12 +83,10 @@ export function FenDiagram({
           fill={HIGHLIGHT}
         />
       ))}
-      {pieces.map(({ code, file, rank }) => (
-        <g
-          key={`${code}-${file}-${rank}`}
-          transform={`translate(${file * square}, ${rank * square})`}
-          dangerouslySetInnerHTML={{ __html: PIECE_MARKUP[code] }}
-        />
+      {pieces.map(({ name, code, file, rank }) => (
+        <g key={`${code}-${name}`} data-square={name} transform={`translate(${file * square}, ${rank * square})`}>
+          <g dangerouslySetInnerHTML={{ __html: PIECE_MARKUP[code] }} />
+        </g>
       ))}
     </svg>
   );

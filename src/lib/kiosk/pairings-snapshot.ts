@@ -1,3 +1,5 @@
+import { publicViewOf, type BroadcastView } from "@/lib/broadcast/view";
+import { withheldResults, withoutWithheld, withoutWithheldBoards } from "@/lib/broadcast/withheld";
 import { parallelBracketRound } from "@/lib/knockout/parallel-rounds";
 import { startsSplit } from "@/lib/knockout/split-start";
 import type { TimeControlType } from "@/generated/prisma/client";
@@ -27,10 +29,14 @@ import { isStruckMatch, loadStruckTeamsOf } from "@/lib/league/struck-matches";
 export async function getPairingsSnapshot(
   tournamentId: string,
   selectedRound?: number,
-  /** `everyStage`: a selected round of another stage is shown too (the hall print of an earlier stage's round). */
-  options: { everyStage?: boolean } = {},
+  /**
+   * `everyStage`: a selected round of another stage is shown too (the hall print of an earlier stage's round).
+   * `view`: how late live games and their results are seen; left out = as the public sees them.
+   */
+  options: { everyStage?: boolean; view?: BroadcastView } = {},
 ): Promise<KioskPairingsSnapshot> {
   const t = await fetchTournamentMeta(tournamentId);
+  const broadcast = options.view ?? publicViewOf(t);
   const current = await loadKioskStages(tournamentId);
   const roundStage =
     options.everyStage && selectedRound !== undefined ? current.stages.find((s) => s.roundNumbers.includes(selectedRound)) : undefined;
@@ -104,7 +110,7 @@ export async function getPairingsSnapshot(
   };
 
   if (isTeam) {
-    const teamPairings = await db.teamPairing.findMany({
+    const stored = await db.teamPairing.findMany({
       where: { roundId: roundRec.id },
       orderBy: TEAM_MATCH_ORDER,
       include: {
@@ -119,7 +125,9 @@ export async function getPairingsSnapshot(
         },
       },
     });
-    const liveRefs = await liveGameRefsForRound(roundRec.id);
+    const withheld = await withheldResults(broadcast, { tournamentId: t.id, roundIds: [roundRec.id] });
+    const teamPairings = stored.map((m) => withoutWithheldBoards(m, withheld));
+    const liveRefs = await liveGameRefsForRound(roundRec.id, broadcast);
     const matchOf = matchesOf(teamPairings);
     const view = await loadPublicResultView(t.id, teamPairings);
     // League WTO port, phase 5 (SVW WTO § 8 (2)): a struck team's match is
@@ -185,7 +193,7 @@ export async function getPairingsSnapshot(
   const beside = double && parallelBracketRound(heads, heads.indexOf(roundRec), startsSplit(double));
   const roundIds = [roundRec.id, ...(beside ? [beside.id] : [])];
 
-  const pairings = await db.pairing.findMany({
+  const stored = await db.pairing.findMany({
     where: beside ? { roundId: { in: roundIds } } : { roundId: roundRec.id },
     orderBy: [{ boardNumber: "asc" }, { koMatchNumber: "asc" }],
     include: {
@@ -193,7 +201,9 @@ export async function getPairingsSnapshot(
       blackPlayer: { select: { id: true, name: true, group: true } },
     },
   });
-  const liveRefs = new Map((await Promise.all(roundIds.map(liveGameRefsForRound))).flatMap((refs) => [...refs]));
+  const withheld = await withheldResults(broadcast, { tournamentId: t.id, roundIds });
+  const pairings = stored.map((p) => withoutWithheld(p, withheld));
+  const liveRefs = new Map((await Promise.all(roundIds.map((r) => liveGameRefsForRound(r, broadcast)))).flatMap((refs) => [...refs]));
 
   const matchOf = matchesOf(pairings);
   const rows: KioskPairingRowIndividual[] = pairings.map((p) => ({
@@ -205,6 +215,7 @@ export async function getPairingsSnapshot(
     whitePlayer: { id: p.whitePlayer.id, name: p.whitePlayer.name },
     blackPlayer: p.blackPlayer ? { id: p.blackPlayer.id, name: p.blackPlayer.name } : null,
     result: p.result,
+    ...(p.byeRequested != null ? { byeRequested: p.byeRequested } : {}),
     group: p.whitePlayer.group ?? null,
     chess960Sp: p.chess960Sp,
     liveGame: liveRefs.get(p.id) ?? null,

@@ -108,7 +108,7 @@ describe("kiosk standings view: grouped stage", () => {
     expect(html.split('data-testid="kiosk-standings-group"')[2]).toContain("standings.tiebreakDroppedUnratedPresent");
     expect(html.split('data-testid="kiosk-standings-group"')[1]).not.toContain("standings.tiebreakDroppedUnratedPresent");
     // The withdrawn row keeps its muted class.
-    expect(html).toMatch(/<tr class="lead row-withdrawn"><td class="num"[^>]*><span class="rank"[^>]*>2<\/span><\/td><td[^>]*>Dora/);
+    expect(html).toMatch(/<tr class="lead row-withdrawn"[^>]*><td class="num"[^>]*><span class="rank"[^>]*>2<\/span><\/td><td[^>]*>Dora/);
   });
 
   it("team: one team table per group", () => {

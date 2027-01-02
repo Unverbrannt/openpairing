@@ -1,5 +1,8 @@
 "use client";
 
+import { RatingMark } from "@/components/rating/rating-mark";
+import { LiveRows } from "@/components/standings/live-rows";
+import { RankChange, TableStatus } from "@/components/standings/table-status";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/i18n/use-format";
 import type { LocaleFormat } from "@/lib/locale-format";
@@ -8,7 +11,6 @@ import type {
   KioskStandingsRowTeam,
   KioskStandingsSnapshot,
 } from "@/lib/kiosk/snapshots";
-import { fideFlavor } from "@/lib/public/fide-flavor";
 import { withdrawnRowClass } from "@/lib/withdrawn-row";
 import { ZoneLegend, ZoneMarker, zoneRowClass, type ZoneLabels } from "@/components/league/zone-marker";
 import { DeductionMark, LeagueTableNotes } from "@/components/league/table-notes";
@@ -22,15 +24,18 @@ function formatTiebreak(format: LocaleFormat, value: number): string {
 
 const HEAD_FS: React.CSSProperties = { fontSize: "0.75rem" };
 const CELL: React.CSSProperties = { padding: "18px 14px" };
+const PLACE_CELL: React.CSSProperties = { ...CELL, whiteSpace: "nowrap" };
 const CELL_RIGHT: React.CSSProperties = { padding: "18px 14px", textAlign: "right" };
 
 function tableShell(children: React.ReactNode) {
   return (
-    <div style={{ border: "1px solid var(--bg-rule)", background: "var(--bg-surface)" }}>
+    <LiveRows style={{ border: "1px solid var(--bg-rule)", background: "var(--bg-surface)" }}>
       {children}
-    </div>
+    </LiveRows>
   );
 }
+
+const rankChange = (id: string, change: number | undefined) => (change ? <RankChange changes={new Map([[id, change]])} id={id} /> : null);
 
 function emptyState(text: string) {
   return (
@@ -95,15 +100,18 @@ function individualTable(
           <tr
             key={row.playerId}
             className={withdrawnRowClass(i < 3 ? "lead" : "", row.withdrawn)}
+            data-live-row={row.playerId}
           >
-            <td className="num" style={CELL}>
+            <td className="num" style={PLACE_CELL}>
               <span className="rank" style={{ fontSize: "1rem", minWidth: 30, padding: i < 3 ? "3px 8px" : 0 }}>
                 {row.rank}
               </span>
+              {rankChange(row.playerId, row.change)}
             </td>
             <td style={{ ...CELL, fontWeight: i < 3 ? 600 : 500 }}>{row.name}</td>
             <td className="num right" style={{ ...CELL_RIGHT, color: "var(--bg-muted)", fontSize: "1.125rem" }}>
               {row.rating}
+              <RatingMark from={row.ratingMark} />
             </td>
             <td className="num right" style={{ ...CELL_RIGHT, fontWeight: 700 }}>
               {format.score(row.score)}
@@ -171,11 +179,12 @@ function teamTable(
       </thead>
       <tbody>
         {rows.map((row, i) => (
-          <tr key={row.teamId} className={withdrawnRowClass(`${i < 3 ? "lead" : ""} ${zoneRowClass(kioskZone(row))}`.trim(), row.withdrawn)}>
-            <td className="num" style={CELL}>
+          <tr key={row.teamId} className={withdrawnRowClass(`${i < 3 ? "lead" : ""} ${zoneRowClass(kioskZone(row))}`.trim(), row.withdrawn)} data-live-row={row.teamId}>
+            <td className="num" style={PLACE_CELL}>
               <span className="rank" style={{ fontSize: "1rem", minWidth: 30, padding: i < 3 ? "3px 8px" : 0 }}>
                 {row.rank}
               </span>
+              {rankChange(row.teamId, row.change)}
               {zoneLabels && <ZoneMarker mark={kioskZone(row)} labels={zoneLabels} />}
             </td>
             <td style={{ ...CELL, fontWeight: i < 3 ? 600 : 500 }}>{row.name}</td>
@@ -280,19 +289,25 @@ export function KioskStandingsView({ snapshot }: { snapshot: KioskStandingsSnaps
     playoffRelegation: tLeague("zones.playoffRelegation"),
   };
   const dropMsg = tStandings("tiebreakDroppedUnratedPresent");
-  const flavor = fideFlavor(snapshot);
+  const flavor = snapshot.ratingHead ?? "NONE";
   const ratingHeader = tT("ratingHeaderFide", { fideType: flavor });
   const avgRatingHeader = tT("avgRatingHeaderShortFide", { fideType: flavor });
 
   // Multi-stage pipeline only; a classic tournament's snapshot carries neither field.
-  const stageHeading = snapshot.stageName ? (
-    <p
-      data-testid="kiosk-stage-name"
-      style={{ fontSize: "0.875rem", color: "var(--bg-muted)", margin: "0 0 10px", letterSpacing: ".08em" }}
-    >
-      {snapshot.stageName}
-    </p>
-  ) : null;
+  const round = "round" in snapshot ? snapshot.round : (snapshot.open?.round ?? null);
+  const stageHeading = (
+    <>
+      {snapshot.stageName && (
+        <p
+          data-testid="kiosk-stage-name"
+          style={{ fontSize: "0.875rem", color: "var(--bg-muted)", margin: "0 0 10px", letterSpacing: ".08em" }}
+        >
+          {snapshot.stageName}
+        </p>
+      )}
+      {round !== null && <TableStatus at={{ round, open: snapshot.open ?? null }} />}
+    </>
+  );
   const finalRanking =
     snapshot.finalRanking && snapshot.finalRanking.length > 0
       ? finalRankingTable(
@@ -307,6 +322,7 @@ export function KioskStandingsView({ snapshot }: { snapshot: KioskStandingsSnaps
     if (snapshot.groups.length === 0) return emptyState(t("noStandingsYet"));
     return (
       <div data-testid="kiosk-standings-wam" style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        {stageHeading}
         {snapshot.groups.map((g) => (
           <div key={g.groupName}>
             <h3 style={GROUP_HEADING}>
@@ -328,11 +344,12 @@ export function KioskStandingsView({ snapshot }: { snapshot: KioskStandingsSnaps
                 </thead>
                 <tbody>
                   {g.rows.map((row, i) => (
-                    <tr key={row.playerId} className={i < 3 ? "lead" : ""}>
-                      <td className="num" style={CELL}>
+                    <tr key={row.playerId} className={i < 3 ? "lead" : ""} data-live-row={row.playerId}>
+                      <td className="num" style={PLACE_CELL}>
                         <span className="rank" style={{ fontSize: "1rem", minWidth: 30, padding: i < 3 ? "3px 8px" : 0 }}>
                           {row.rank}
                         </span>
+                        {rankChange(row.playerId, row.change)}
                       </td>
                       <td style={{ ...CELL, fontWeight: i < 3 ? 600 : 500 }}>{row.name}</td>
                       <td className="num right" style={{ ...CELL_RIGHT, color: "var(--bg-muted)", fontSize: "1.125rem" }}>

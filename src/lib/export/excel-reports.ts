@@ -15,6 +15,7 @@
 // shared builders of `src/lib/reports/report-data.ts` and
 // `src/lib/reports/crosstable-rounds.ts`. Pinned by
 // `src/app/api/tournaments/[id]/export/__tests__/excel-html-parity.test.tsx`.
+import { FIDE_LIST_NAME, fideListOf, RATING_NAME, type UsedRatings } from "@/lib/rating-lists/used-rating";
 import type ExcelJS from "exceljs";
 import { loadStruckTeamIds } from "@/lib/tiebreak/struck-teams";
 import type { TeamStandingsResult } from "@/lib/tiebreak/team-types";
@@ -242,9 +243,12 @@ export interface ExcelReportContext {
 export function createExcelReportContext({
   tournamentId,
   tournament,
+  used,
 }: {
   tournamentId: string;
   tournament: ExcelTournament;
+  /** What the rating columns hold; left out, they keep their plain heading. */
+  used?: UsedRatings;
 }): ExcelReportContext {
   const activePlayers = tournament.players.filter((p) => p.active);
 
@@ -266,6 +270,9 @@ export function createExcelReportContext({
     dateFrom: tournament.dateFrom,
     dateTo: tournament.dateTo,
     location: tournament.location,
+    ...(used ? { fideListName: FIDE_LIST_NAME[fideListOf(tournament.fideRatingType)] } : {}),
+    ...(used?.head ? { ratingName: RATING_NAME[used.head] } : {}),
+    ...(used && used.others.length > 0 ? { ratingNote: `Rating from another list: ${used.others.join(", ")}` } : {}),
   };
 
   const chess960For = (round: { chess960Sp: number | null } | undefined) =>

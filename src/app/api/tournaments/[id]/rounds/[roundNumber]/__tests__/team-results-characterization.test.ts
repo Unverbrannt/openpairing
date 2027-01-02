@@ -287,6 +287,7 @@ describe("team result entry — writes, match score and status (all three team t
         "logAudit RESULT_ENTERED (tx)",
         "db.$transaction:commit",
         "syncTournamentStatus ["t1"]",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":1,"tournamentId":"t1"}}}",
         "db.tournament.findUnique {"select":["type"],"where":{"id":"t1"}}",
         "db.round.findUnique {"include":["pairings","teamPairings"],"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
       ]
@@ -386,6 +387,7 @@ describe("team result entry — writes, match score and status (all three team t
         "logAudit RESULT_ENTERED (tx)",
         "db.$transaction:commit",
         "syncTournamentStatus ["t1"]",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":1,"tournamentId":"t1"}}}",
         "db.tournament.findUnique {"select":["type"],"where":{"id":"t1"}}",
         "db.round.findUnique {"include":["pairings","teamPairings"],"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
       ]
@@ -561,6 +563,7 @@ describe("team result entry — entry vs override classification", () => {
         "logAudit RESULT_OVERRIDDEN (tx)",
         "db.$transaction:commit",
         "syncTournamentStatus ["t1"]",
+        "db.broadcastGame.findMany {"select":["answeredTag","autoEnteredAt","blackClockSec","boardPairing","boardPairingId","boardState","currentFen","endedAt","gameNo","id","lastError","lastMoveAt","moveCount","officialTag","pairing","pairingId","pgn","resultTag","round","roundId","source","stateAt","status","whiteClockSec"],"where":{"round":{"roundNumber":1,"tournamentId":"t1"}}}",
         "db.tournament.findUnique {"select":["type"],"where":{"id":"t1"}}",
         "db.round.findUnique {"include":["pairings","teamPairings"],"where":{"tournamentId_roundNumber":{"roundNumber":1,"tournamentId":"t1"}}}",
       ]

@@ -7,13 +7,19 @@ import { PublicTournamentChrome } from "@/components/public/public-tournament-ch
 import { RoundChips } from "@/components/board-grid/round-chips";
 import { Tag } from "@/components/board-grid/tag";
 import { loadPublishedGames } from "@/lib/score-sheets/store";
-import { FenDiagram } from "@/components/chess960/fen-diagram";
+import { AnimatedBoard } from "@/components/chess960/animated-board";
 import { GameViewer } from "@/components/public/game-viewer";
 import { BroadcastLiveRefresher } from "@/components/public/broadcast-live-refresher";
-import { replayGame } from "@/lib/broadcast/replay";
+import { boardPhase, isPublicBoard, PUBLIC_GAME_WHERE, type BoardPhase } from "@/lib/broadcast/phase";
+import { replayCached, replayGame, trailOf } from "@/lib/broadcast/replay";
 import { formatClock } from "@/lib/broadcast/clock";
-import { extractPgnTag } from "@/lib/broadcast/pgn-tags";
+import { shownNames } from "@/lib/broadcast/linked-players";
 import { buildPageTitle } from "@/lib/metadata/page-title";
+import { gamesAsOf } from "@/lib/broadcast/states";
+import { shownResult } from "@/lib/broadcast/outcome";
+import { getBroadcastSnapshot } from "@/lib/broadcast/snapshots";
+import { visitorView } from "@/lib/broadcast/viewer";
+import { DelayNotice } from "@/components/public/delay-notice";
 import { getPublicTournamentMeta, tournamentContexts } from "@/lib/metadata/tournament-meta";
 
 export async function generateMetadata({
@@ -45,6 +51,8 @@ interface GameCard {
   sheet?: { official: string | null };
   id: string;
   status: "LIVE" | "FINISHED" | "UNMATCHED";
+  phase: BoardPhase;
+  trail?: string[];
   pgn: string;
   currentFen: string;
   moveCount: number;
@@ -77,10 +85,11 @@ export default async function PublicGamesPage({
     select: {
       id: true,
       roundNumber: true,
-      _count: { select: { broadcastGames: true } },
+      _count: { select: { broadcastGames: { where: { ...PUBLIC_GAME_WHERE, OR: [...PUBLIC_GAME_WHERE.OR] } } } },
     },
   });
-  const confirmed = await loadPublishedGames(tournament.id);
+  const view = await visitorView(tournament.id);
+  const confirmed = await loadPublishedGames(tournament.id, undefined, view.cutoff);
   const roundsWithGames = rounds.filter((r) => r._count.broadcastGames > 0 || confirmed.some((g) => g.round === r.roundNumber));
 
   const requested = Number.parseInt(roundParam ?? "", 10);
@@ -118,49 +127,46 @@ export default async function PublicGamesPage({
     );
   }
 
-  const rows = await db.broadcastGame.findMany({
+  const stored = await db.broadcastGame.findMany({
     where: { roundId: selectedRound.id },
     orderBy: [{ venueBoard: "asc" }, { createdAt: "asc" }],
     include: {
+      source: { select: { kind: true, status: true, interruptedAt: true } },
       pairing: {
         include: {
-          whitePlayer: { select: { name: true } },
-          blackPlayer: { select: { name: true } },
+          whitePlayer: { select: { name: true, fideId: true } },
+          blackPlayer: { select: { name: true, fideId: true } },
         },
       },
       boardPairing: {
         include: {
-          whitePlayer: { select: { name: true } },
-          blackPlayer: { select: { name: true } },
+          whitePlayer: { select: { name: true, fideId: true } },
+          blackPlayer: { select: { name: true, fideId: true } },
         },
       },
     },
   });
 
+  // Only boards where a game is played, or was.
+  const rows = (await gamesAsOf(stored, view.cutoff)).filter(isPublicBoard);
+
   const games: GameCard[] = rows.map((g) => ({
     id: g.id,
     status: g.status,
+    phase: boardPhase(g),
+    trail: g.status === "LIVE" ? trailOf(replayCached(g.pgn)) : undefined,
     pgn: g.pgn,
     currentFen: g.currentFen,
     moveCount: g.moveCount,
-    resultTag: g.resultTag,
+    resultTag: shownResult(g),
     venueBoard: g.venueBoard,
     whiteClockSec: g.whiteClockSec,
     blackClockSec: g.blackClockSec,
-    whiteName:
-      g.pairing?.whitePlayer.name ??
-      g.boardPairing?.whitePlayer.name ??
-      extractPgnTag(g.pgn, "White") ??
-      "?",
-    blackName:
-      g.pairing?.blackPlayer?.name ??
-      g.boardPairing?.blackPlayer?.name ??
-      extractPgnTag(g.pgn, "Black") ??
-      "?",
+    ...shownNames(g),
   }));
   for (const g of confirmed.filter((g) => g.round === selectedRound.roundNumber)) {
     const { plies, startFen } = replayGame(g.pgn);
-    games.push({ id: g.id, status: "FINISHED", pgn: g.pgn, currentFen: plies.at(-1)?.fen ?? startFen, moveCount: plies.length, resultTag: g.resultTag, venueBoard: g.board, whiteClockSec: null, blackClockSec: null, whiteName: g.white, blackName: g.black, sheet: { official: g.differs ? g.official : null } });
+    games.push({ id: g.id, status: "FINISHED", phase: "finished", pgn: g.pgn, currentFen: plies.at(-1)?.fen ?? startFen, moveCount: plies.length, resultTag: g.resultTag, venueBoard: g.board, whiteClockSec: null, blackClockSec: null, whiteName: g.white, blackName: g.black, sheet: { official: g.differs ? g.official : null } });
   }
   // LIVE first, then by venue board (no silent truncation — all games render).
   games.sort((a, b) => {
@@ -172,6 +178,10 @@ export default async function PublicGamesPage({
 
   const selectedGame = gameParam ? games.find((g) => g.id === gameParam) ?? null : null;
   const gamesPath = `${basePath}/games`;
+  const lists = [
+    { running: true, games: games.filter((g) => g.status === "LIVE") },
+    { running: false, games: games.filter((g) => g.status !== "LIVE") },
+  ].filter((l) => l.games.length > 0);
   const playedRounds = roundsWithGames.map((r) => r.roundNumber);
 
   return (
@@ -179,7 +189,7 @@ export default async function PublicGamesPage({
       {chromeBlock}
       <BroadcastLiveRefresher
         slugOrId={tournament.publicSlug ?? tournament.id}
-        initialRevision={tournament.broadcastRevision}
+        initialRevision={view.cutoff === null ? tournament.broadcastRevision : (await getBroadcastSnapshot(tournament.id, view)).revision}
       />
       <div
         className="mx-auto max-w-6xl space-y-4"
@@ -210,6 +220,8 @@ export default async function PublicGamesPage({
           </div>
         </div>
 
+        <DelayNotice view={view} />
+
         <RoundChips
           total={tournament.rounds}
           played={Math.max(...playedRounds, 0)}
@@ -229,7 +241,7 @@ export default async function PublicGamesPage({
               <h3 className="text-lg font-semibold">
                 {selectedGame.whiteName} – {selectedGame.blackName}
               </h3>
-              <GameTag status={selectedGame.status} resultTag={selectedGame.resultTag} t={t} />
+              <GameTag phase={selectedGame.phase} status={selectedGame.status} resultTag={selectedGame.resultTag} t={t} />
               {selectedGame.sheet && <a className="text-sm underline underline-offset-2" href={`/api/public/tournaments/${tournament.publicSlug ?? tournament.id}/games.pgn?sheet=${selectedGame.id}`} data-testid="sheet-pgn">{ts("downloadPgn")}</a>}
             </div>
             {selectedGame.sheet && <p className="text-sm">{ts("fromSheet")}{selectedGame.sheet.official && <strong> ⚠ {ts("officialIs", { official: selectedGame.sheet.official })}</strong>}</p>}
@@ -241,6 +253,7 @@ export default async function PublicGamesPage({
               status={selectedGame.status}
               whiteClockSec={selectedGame.whiteClockSec}
               blackClockSec={selectedGame.blackClockSec}
+              interrupted={selectedGame.phase === "interrupted"}
             />
           </div>
         ) : games.length === 0 ? (
@@ -249,11 +262,14 @@ export default async function PublicGamesPage({
             <p>{t("noGamesForRound")}</p>
           </div>
         ) : (
+          lists.map((list) => (
+            <section key={String(list.running)} className="space-y-3">
+              {lists.length > 1 && <h3 className="text-base font-semibold">{t(list.running ? "runningGames" : "finishedGames")}</h3>}
           <ul
             className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3"
-            data-testid="broadcast-games-grid"
+            data-testid={list.running ? "broadcast-games-running" : "broadcast-games-grid"}
           >
-            {games.map((game) => (
+            {list.games.map((game) => (
               <li key={game.id}>
                 <Link
                   href={`${gamesPath}?round=${selectedRound.roundNumber}&game=${game.id}`}
@@ -265,10 +281,11 @@ export default async function PublicGamesPage({
                       {game.venueBoard !== null ? `${t("colBoard")} ${game.venueBoard}` : "—"}
                     </span>
                     {game.sheet?.official && <span className="text-xs">⚠ {ts("officialIs", { official: game.sheet.official })}</span>}
-                    <GameTag status={game.status} resultTag={game.resultTag} t={t} />
+                    <GameTag phase={game.phase} status={game.status} resultTag={game.resultTag} t={t} />
                   </div>
-                  <FenDiagram
+                  <AnimatedBoard
                     fen={game.currentFen}
+                    trail={game.trail}
                     size="100%"
                     className="h-auto w-full"
                     ariaLabel={`${game.whiteName} – ${game.blackName}`}
@@ -291,6 +308,8 @@ export default async function PublicGamesPage({
               </li>
             ))}
           </ul>
+            </section>
+          ))
         )}
       </div>
     </>
@@ -298,14 +317,17 @@ export default async function PublicGamesPage({
 }
 
 function GameTag({
+  phase,
   status,
   resultTag,
   t,
 }: {
+  phase: BoardPhase;
   status: GameCard["status"];
   resultTag: string | null;
   t: Awaited<ReturnType<typeof getTranslations<"broadcast">>>;
 }) {
+  if (phase === "interrupted") return <Tag variant="warn">{t("connectionLost")}</Tag>;
   if (status === "LIVE") return <Tag variant="err">{t("liveBadge")}</Tag>;
   if (resultTag) return <Tag>{resultTag}</Tag>;
   return <Tag variant="default">{t(`gameStatus_${status}`)}</Tag>;

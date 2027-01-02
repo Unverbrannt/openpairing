@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { updateRatingsSchema } from "@/lib/validations/rating-list";
@@ -289,6 +290,7 @@ export const POST = route<Params>(
         );
       }
     }, ROUND_WRITE_TX);
+    await keepStartingOrder(id);
 
     // Invariant: total === unmatched + notFoundInList + unchanged + updated,
     // and matched === total - unmatched.

@@ -1,3 +1,4 @@
+import { useByeLabel } from "@/components/byes/use-bye-label";
 import { ReportHeader } from "./report-header";
 import { Chess960PositionBlock, Chess960SpChip } from "@/components/chess960/position-block";
 import { getVisibleColumns } from "@/lib/reports/layout";
@@ -56,7 +57,7 @@ interface PairingsReportProps {
   chess960GameMode?: boolean;
 }
 
-function resolveValue(key: string, p: IndividualPairing): string {
+function resolveValue(key: string, p: IndividualPairing, byeOf: (row: IndividualPairing) => string): string {
   switch (key) {
     case "boardNumber":
       return String(p.boardNumber);
@@ -67,7 +68,7 @@ function resolveValue(key: string, p: IndividualPairing): string {
     case "blackName":
       return p.blackPlayer
         ? `${p.blackPlayer.startingRank}. ${p.blackPlayer.name}`
-        : "bye";
+        : byeOf(p);
     case "whiteRating":
       return p.whitePlayer?.ratingInternational
         ? String(p.whitePlayer.ratingInternational)
@@ -101,6 +102,8 @@ export function PairingsReport({
 }: PairingsReportProps) {
   const t = useTranslations("reports");
   const tc = useTranslations("common");
+  const tPairing = useTranslations("pairing");
+  const byeOf = useByeLabel(tPairing("bye"));
   const visible = getVisibleColumns(columns ?? null, "pairings");
 
   return (
@@ -190,7 +193,7 @@ export function PairingsReport({
                       key={col.key}
                       className={`px-3 py-2 ${isRightAligned(col.key) ? "text-right tabular-nums" : ""}`}
                     >
-                      {resolveValue(col.key, p)}
+                      {resolveValue(col.key, p, byeOf)}
                       {col.key === "boardNumber" &&
                         chess960GameMode &&
                         p.blackPlayer &&

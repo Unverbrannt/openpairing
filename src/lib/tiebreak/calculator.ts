@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { effectiveRating, resolveStartRating } from "@/lib/pairing/rating-snapshot";
 import { getPlayerRating } from "@/lib/pairing/converter";
 import { ENCOUNTER_SELECT, encounterConfigOf, isEncounterRound } from "@/lib/encounter/config";
-import { LIVE_ROUND_STATUS, liveRounds } from "@/lib/standings/live-rounds";
+import { LIVE_NOW, LIVE_ROUND_STATUS, liveRounds, type LiveRound } from "@/lib/standings/live-rounds";
 import { buildContext } from "./context";
 import { resolveCreditCutoffs, SCHEDULED_ROUND_INCLUDE, toCreditRound } from "./withdrawal-cutoffs";
 import { tiebreakRegistry } from "./registry";
@@ -74,6 +74,7 @@ export async function calculateStandings(
   /** `live`: with the results of rounds not completed yet (`standings/live-rounds.ts`). */
   options: { live?: boolean; /** The table of one section of rounds alone, unweighted (`round-phases/phases.ts`). */ phase?: number } = {},
 ): Promise<StandingsResult> {
+  const live = scope?.live ?? (options.live ? LIVE_NOW : null);
   // 1. Load tournament settings
   const tournament = await db.tournament.findUnique({
     where: { id: tournamentId },
@@ -121,7 +122,7 @@ export async function calculateStandings(
   // 3. Load completed rounds up to selected round
   const whereClause: Record<string, unknown> = {
     tournamentId,
-    status: options.live ? LIVE_ROUND_STATUS : "COMPLETED",
+    status: live ? LIVE_ROUND_STATUS : "COMPLETED",
   };
   if (upToRound !== undefined) {
     whereClause.roundNumber = { lte: upToRound };
@@ -136,17 +137,19 @@ export async function calculateStandings(
       ...SCHEDULED_ROUND_INCLUDE,
       pairings: {
         select: {
+          ...(live ? { id: true } : {}),
           whitePlayerId: true,
           blackPlayerId: true,
           result: true,
           encounterResults: true,
+          byeRequested: true,
         },
       },
     },
   });
 
   const phases = options.phase === undefined ? null : roundPhasesOf(tournament);
-  const allRounds = options.live ? liveRounds(readRounds) : readRounds;
+  const allRounds: LiveRound<(typeof readRounds)[number]>[] = live ? liveRounds(readRounds, { withheld: live.withheld, scheduled: (r) => toCreditRound(r, tournament).scheduled === true }) : readRounds;
   const dbRounds = phases ? allRounds.filter((r) => phaseOfRound(tournament, r) && phaseIndexOf(phases, r.roundNumber) === options.phase) : allRounds;
 
   // 4. Load tiebreak config
@@ -187,11 +190,13 @@ export async function calculateStandings(
     scheduled: toCreditRound(r, tournament).scheduled,
     ...(encounter && isEncounterRound(r, tournament.type, encounter) ? { encounter: true } : {}),
     ...(phases ? {} : roundWeight(tournament, r)),
+    ...(r.openIds ? { openIds: r.openIds } : {}),
     pairings: r.pairings.map((p) => ({
       whitePlayerId: p.whitePlayerId,
       blackPlayerId: p.blackPlayerId,
       result: p.result,
       ...(encounter ? { encounterResults: p.encounterResults } : {}),
+      ...(p.byeRequested != null ? { byeRequested: p.byeRequested } : {}),
     })),
   }));
 

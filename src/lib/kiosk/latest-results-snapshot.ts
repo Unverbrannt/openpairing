@@ -1,3 +1,6 @@
+import { parseLinkId } from "@/lib/broadcast/linked";
+import { publicViewOf } from "@/lib/broadcast/view";
+import { withheldResults } from "@/lib/broadcast/withheld";
 import { db } from "@/lib/db";
 import { encounterScoreOf } from "./shared";
 import { isTeamTournament, isTeamSystem } from "@/lib/tournament-types";
@@ -13,6 +16,9 @@ export async function getLatestResultsSnapshot(
   limit = 20,
 ): Promise<KioskLatestResultsSnapshot> {
   const t = await fetchTournamentMeta(tournamentId);
+  // A result whose game the public still sees being played is no news yet.
+  const withheld = await withheldResults(publicViewOf(t), { tournamentId });
+  const held = [...withheld].map((link) => parseLinkId(link).id);
   const pipeline = await loadKioskStages(tournamentId);
   const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 50);
   // The latest-results feed is deliberately NOT stage-scoped: it is a chronological
@@ -39,6 +45,7 @@ export async function getLatestResultsSnapshot(
           tournamentId,
           status: { in: ["IN_PROGRESS", "COMPLETED"] },
         },
+        ...(held.length > 0 ? { boardPairings: { none: { id: { in: held }, result: { not: "NOT_PLAYED" } } } } : {}),
         ...(holds ? { reportStatus: { notIn: [...AWAITING_APPROVAL_STATUSES] } } : {}),
         // A bye match (no away team) is no result; a board without an
         // opponent (a bye board, a board the short team could not staff) is
@@ -99,6 +106,7 @@ export async function getLatestResultsSnapshot(
       // carries its result from the moment the round is paired, so it is no
       // "result just entered".
       blackPlayerId: { not: null },
+      ...(held.length > 0 ? { id: { notIn: held } } : {}),
       round: { tournamentId },
     },
     // Newest first (finding 102). A result PATCH writes its games one by one in request order

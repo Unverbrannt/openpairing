@@ -52,7 +52,7 @@ describe("public tab row per tournament type", () => {
   it("everything on: the full order", () => {
     expect(
       keys(plain("SWISS", { registrationOpen: true, hasBroadcastGames: true, hasPhotos: true, hasDescription: true })),
-    ).toEqual(["description", "standings", "pairings", "games", "crosstable", "players", "upsets", "photos", "activity", "register", "portal"]);
+    ).toEqual(["description", "standings", "pairings", "games", "crosstable", "players", "statistics", "upsets", "photos", "activity", "register", "portal"]);
   });
 
   it("no tab key appears twice in any combination", () => {
@@ -82,6 +82,7 @@ describe("public tab row per tournament type", () => {
       "/pairings",
       "/crosstable",
       "/players",
+      "/statistics",
       "/upsets",
       "/activity",
       "/portal",

@@ -9,6 +9,7 @@ import type {
 import type { DwzSnapshot } from "@/lib/dwz/types";
 import type { EloSnapshot } from "@/lib/fide/elo-change";
 import type { EncounterConfig } from "@/lib/encounter/config";
+import type { LiveScope } from "@/lib/standings/live-rounds";
 
 export interface PlayerData {
   id: string;
@@ -60,6 +61,8 @@ export interface RoundData {
    * (`Tournament.roundPhases`, src/lib/round-phases/phases.ts). Absent = 1.
    */
   weight?: number;
+  /** Players whose game of a round under way is still open: no unplayed round (`standings/live-rounds.ts`). */
+  openIds?: ReadonlySet<string>;
   pairings: PairingData[];
 }
 
@@ -86,6 +89,8 @@ export interface StandingsScope {
    * roster failed to load must fall back to the full field, never to nothing.
    */
   entrantIds?: string[];
+  /** The table as it stands now: with the results of a round under way (`standings/live-rounds.ts`). */
+  live?: LiveScope;
 }
 
 export interface PairingData {
@@ -95,6 +100,8 @@ export interface PairingData {
   result: GameResult;
   /** The single games of an encounter (`Pairing.encounterResults`). */
   encounterResults?: unknown;
+  /** A bye row: asked for, or the system's (`Pairing.byeRequested`). */
+  byeRequested?: boolean | null;
 }
 
 export interface OpponentResult {

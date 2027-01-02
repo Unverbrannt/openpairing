@@ -3,102 +3,105 @@
  * broadcast and online games that are over and have an official result, and
  * the score sheets a player confirmed. Whose games: the rows of
  * `findPlayersForProfileKey` in its public view, so the visibility setting
- * and drafts are respected as everywhere on the profile.
+ * and drafts are respected as everywhere on the profile. A pairing names the
+ * player: never the name in the PGN.
  */
-import type { KoTiebreakStage, TimeControlType } from "@/generated/prisma/client";
+import type { TimeControlType } from "@/generated/prisma/client";
+import { linkedPlayers } from "@/lib/broadcast/linked-players";
+import { isLiveBoard, PHASE_SELECT } from "@/lib/broadcast/phase";
+import { gamesAsOf } from "@/lib/broadcast/states";
+import { publicViewOf } from "@/lib/broadcast/view";
 import { db } from "@/lib/db";
-import { encounterGameFormats } from "@/lib/encounter/games";
-import { withoutHeldBoards } from "@/lib/league/held-results";
-import { loadPublishedGames } from "@/lib/score-sheets/store";
-import { findPlayersForProfileKey, stageOf } from "./aggregate";
+import { loadPlayedGames } from "@/lib/stats/load-games";
+import { loadMoves } from "@/lib/stats/load-moves";
+import { openingFamily } from "@/lib/stats/openings";
+import { findPlayersForProfileKey } from "./aggregate";
 
 export interface ProfileGame {
   id: string;
+  /** Broadcast (or played online), or entered by the player from the score sheet. */
+  source: "broadcast" | "sheet";
   /** The whole tournament, not the stage. */
   tournament: { id: string; name: string; date: Date | null };
+  /** The day it was played, `2027-01-02`. */
+  day: string | null;
   round: number;
   white: string;
   black: string;
   colour: "white" | "black";
   opponent: string;
+  /** In that tournament; 0 = none. */
+  opponentRating: number;
   format: TimeControlType;
   result: string;
+  eco: string | null;
+  opening: string | null;
+  /** What the filter groups by. */
+  family: string | null;
+  moves: number | null;
+  /** The last position. */
+  fen: string | null;
   pgn: string;
 }
 
-const TAG: Record<string, string> = { WHITE_WIN: "1-0", BLACK_WIN: "0-1", DRAW: "1/2-1/2" };
-const ROUND = { select: { roundNumber: true, tournamentId: true, koTiebreakStage: true } } as const;
-const PLAYERS = { whitePlayer: { select: { id: true, name: true } }, blackPlayer: { select: { id: true, name: true } } } as const;
+const TAG = { 1: "1-0", 0: "0-1", 0.5: "1/2-1/2" } as const;
 
 /** Newest first. */
 export async function loadProfileGames(profileKey: string): Promise<ProfileGame[]> {
-  const players = await findPlayersForProfileKey(profileKey, { publicView: true });
+  const own = new Set((await findPlayersForProfileKey(profileKey, { publicView: true })).map((p) => p.id));
+  if (own.size === 0) return [];
+  const played = await loadPlayedGames({ playerIds: [...own] });
+  const moves = await loadMoves(played);
+  return played
+    .flatMap((g): ProfileGame[] => {
+      const m = moves.get(g.id);
+      if (!m) return [];
+      const [white, black] = m.turned ? [g.black, g.white] : [g.white, g.black];
+      const colour = own.has(white.id) ? "white" : "black";
+      const opponent = colour === "white" ? black : white;
+      const opening = m.facts?.opening ?? null;
+      return [{
+        id: m.id, source: m.source, tournament: { id: g.tournament.id, name: g.tournament.name, date: g.ownTournament.followUpOf?.main.dateFrom ?? g.ownTournament.dateFrom },
+        day: g.day, round: g.round, white: white.name, black: black.name, colour, opponent: opponent.name, opponentRating: opponent.rating, format: g.format,
+        result: TAG[m.turned ? ((1 - g.score) as 0 | 0.5 | 1) : g.score],
+        eco: m.facts?.eco ?? null, opening, family: opening && openingFamily(opening), moves: m.facts?.moves ?? null, fen: m.facts?.fen ?? null, pgn: m.pgn,
+      }];
+    })
+    .sort((a, b) => (b.tournament.date?.getTime() ?? 0) - (a.tournament.date?.getTime() ?? 0) || a.tournament.id.localeCompare(b.tournament.id) || b.round - a.round);
+}
+
+export interface LiveProfileGame {
+  id: string;
+  tournament: { id: string; name: string; slug: string };
+  round: number;
+  white: string;
+  black: string;
+  moves: number;
+  fen: string;
+}
+
+/** The player's games under way, as late as the public sees them. */
+export async function loadLiveProfileGames(profileKey: string): Promise<LiveProfileGame[]> {
+  const players = (await findPlayersForProfileKey(profileKey, { publicView: true })).filter((p) => p.tournament.status === "IN_PROGRESS");
   if (players.length === 0) return [];
-  const own = new Set(players.map((p) => p.id));
-  const tournaments = new Map(players.map((p) => [p.tournamentId, p.tournament]));
-  const wholes = new Map(
-    [...tournaments.values()].map((t) => {
-      const stage = stageOf(t);
-      return [t.id, { id: stage?.mainId ?? t.id, name: stage?.name ?? t.name, date: stage?.date ?? t.dateFrom }] as const;
-    }),
-  );
-  const ids = [...own];
+  const ids = players.map((p) => p.id);
   const seat = { OR: [{ whitePlayerId: { in: ids } }, { blackPlayerId: { in: ids } }] };
-  const MATCH = { select: { gameFormat: true, reportStatus: true, round: ROUND } } as const;
-  const [broadcast, sheets, standard] = await Promise.all([
-    db.broadcastGame.findMany({
-      where: { status: "FINISHED", moveCount: { gt: 0 }, OR: [{ pairing: seat }, { boardPairing: seat }] },
-      select: { id: true, pgn: true, resultTag: true, pairing: { select: { id: true, result: true, gameFormat: true, round: ROUND, ...PLAYERS } }, boardPairing: { select: { id: true, result: true, teamPairing: MATCH, ...PLAYERS } } },
-    }),
-    db.scoreSheet.findMany({ where: { tournamentId: { in: [...tournaments.keys()] }, publishedAt: { not: null } }, distinct: ["tournamentId"], select: { tournamentId: true } }),
-    db.tournament.findMany({ where: { id: { in: [...tournaments.keys()] } }, select: { id: true, timeControlType: true } }),
-  ]);
-  const formatOf = (tournamentId: string, own: TimeControlType | null | undefined, tiebreak: KoTiebreakStage | null): TimeControlType =>
-    own ?? (tiebreak === "RAPID" ? "RAPID" : tiebreak ? "BLITZ" : (standard.find((t) => t.id === tournamentId)?.timeControlType ?? "STANDARD"));
-  type Person = { id: string; name: string };
-  const side = (white: Person, black: Person) => (own.has(white.id) ? { colour: "white" as const, opponent: black.name } : { colour: "black" as const, opponent: white.name });
-
-  const games: ProfileGame[] = [];
-  const recorded = new Set<string>();
-  for (const g of broadcast) {
-    const board = g.boardPairing;
-    const row = g.pairing ?? board;
-    const round = g.pairing?.round ?? board?.teamPairing.round;
-    const tag = row && TAG[row.result];
-    if (!row || !round || !tag || !row.whitePlayer || !row.blackPlayer) continue;
-    // A captain's result the director holds back is no confirmed one.
-    if (board && withoutHeldBoards([board], (b) => b.teamPairing.reportStatus, { publicView: true, releaseResults: tournaments.get(round.tournamentId)?.leagueReleaseResults !== false }).length === 0) continue;
-    const whole = wholes.get(round.tournamentId);
-    if (!whole) continue;
-    recorded.add(row.id);
-    const format = formatOf(round.tournamentId, g.pairing?.gameFormat ?? board?.teamPairing.gameFormat, round.koTiebreakStage);
-    games.push({ id: g.id, tournament: whole, round: round.roundNumber, white: row.whitePlayer.name, black: row.blackPlayer.name, ...side(row.whitePlayer, row.blackPlayer), format, result: tag, pgn: g.pgn });
+  const PERSON = { select: { id: true, name: true, fideId: true } } as const;
+  const PLAYERS = { select: { whitePlayer: PERSON, blackPlayer: PERSON } } as const;
+  const rows = await db.broadcastGame.findMany({
+    where: { OR: [{ pairing: seat }, { boardPairing: seat }] },
+    select: {
+      id: true, pgn: true, currentFen: true, stateAt: true, gameNo: true, ...PHASE_SELECT, pairing: PLAYERS, boardPairing: PLAYERS,
+      round: { select: { roundNumber: true, tournament: { select: { id: true, name: true, publicSlug: true, broadcastDelayMinutes: true } } } },
+    },
+  });
+  const out: LiveProfileGame[] = [];
+  for (const stored of rows) {
+    const t = stored.round.tournament;
+    const [g] = await gamesAsOf([stored], publicViewOf(t).cutoff);
+    const seats = g && linkedPlayers(g);
+    if (!g || !isLiveBoard(g) || !seats?.white || !seats.black) continue;
+    out.push({ id: g.id, tournament: { id: t.id, name: t.name, slug: t.publicSlug ?? t.id }, round: g.round.roundNumber, white: seats.white.name, black: seats.black.name, moves: Math.ceil(g.moveCount / 2), fen: g.currentFen });
   }
-
-  for (const { tournamentId } of sheets) {
-    const mine = (await loadPublishedGames(tournamentId)).filter((g) => g.official && (own.has(g.whiteId) || own.has(g.blackId)) && !recorded.has(g.gameId));
-    if (mine.length === 0) continue;
-    const gameIds = { id: { in: mine.map((g) => g.gameId) } };
-    const [pairings, boards] = await Promise.all([
-      db.pairing.findMany({ where: gameIds, select: { id: true, gameFormat: true, encounterResults: true, round: ROUND } }),
-      db.boardPairing.findMany({ where: gameIds, select: { id: true, teamPairing: MATCH } }),
-    ]);
-    for (const g of mine) {
-      const pairing = pairings.find((p) => p.id === g.gameId);
-      const match = boards.find((b) => b.id === g.gameId)?.teamPairing;
-      const single = pairing && g.no ? encounterGameFormats(pairing.encounterResults)[g.no - 1]?.gameFormat : null;
-      games.push({
-        id: g.id,
-        tournament: wholes.get(tournamentId)!,
-        round: g.round,
-        white: g.white,
-        black: g.black,
-        ...side({ id: g.whiteId, name: g.white }, { id: g.blackId, name: g.black }),
-        format: formatOf(tournamentId, single ?? pairing?.gameFormat ?? match?.gameFormat, (pairing ?? match)?.round.koTiebreakStage ?? null),
-        result: g.official!,
-        pgn: g.pgn,
-      });
-    }
-  }
-  return games.sort((a, b) => (b.tournament.date?.getTime() ?? 0) - (a.tournament.date?.getTime() ?? 0) || a.tournament.id.localeCompare(b.tournament.id) || b.round - a.round);
+  return out;
 }

@@ -1,6 +1,9 @@
+import { loadUsedRatings } from "@/lib/rating-lists/load-used-ratings";
+import { FIDE_LIST_NAME, fideListOf, RATING_NAME } from "@/lib/rating-lists/used-rating";
 import { loadReportRoundNumbers } from "@/lib/stages/completed-rounds";
 import "./print.css";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -34,7 +37,7 @@ import { GroupTrees } from "@/components/wam/group-trees";
 import { isGroupKnockout } from "@/lib/wam/game-form";
 import { wamGroupView } from "@/lib/wam/group-view";
 import { getPlayerRating } from "@/lib/pairing/converter";
-import { parseLayoutColumns } from "@/lib/reports/layout";
+import { nameRatingColumns, parseLayoutColumns } from "@/lib/reports/layout";
 import { isCustomizable } from "@/lib/reports/column-defaults";
 import type { LayoutColumn } from "@/lib/reports/column-defaults";
 import type { ReportType } from "@/lib/reports/format";
@@ -119,13 +122,20 @@ export default async function ReportsPage({
   }));
   const playerListColumns = playerListOptionalColumns(tournament, playerRows);
 
+  const used = await loadUsedRatings(id);
+  const tT = await getTranslations("tournament");
   const tournamentInfo = {
     name: tournament.name,
     type: tournament.type,
     dateFrom: tournament.dateFrom,
     dateTo: tournament.dateTo,
     location: tournament.location,
+    ...(used.head ? { ratingName: RATING_NAME[used.head] } : {}),
   };
+  const columnsOf = (type: string, columns: LayoutColumn[] | null) =>
+    isCustomizable(type)
+      ? nameRatingColumns(type, columns, { used: used.head && RATING_NAME[used.head], fide: FIDE_LIST_NAME[fideListOf(tournament.fideRatingType)] }, playerListColumns)
+      : undefined;
 
   let activeColumns: LayoutColumn[] | null = null;
   let layoutFontSize = 12;
@@ -215,10 +225,17 @@ export default async function ReportsPage({
         // Omitted outside a league season (the league reports stay hidden).
         leagueSeason={inLeagueSeason(tournament) || undefined}
       />
+      {tournament.visibility === "PUBLISHED" && (
+        <p className="mb-4 text-sm print:hidden">
+          <Link href={`/public/tournaments/${tournament.publicSlug ?? id}/statistics`} className="underline underline-offset-2">
+            {(await getTranslations("stats"))("publicLink")}
+          </Link>
+        </p>
+      )}
 
       {wamView && <WamGroupBar view={wamView} tournamentId={id} knockout={isGroupKnockout(tournament)} />}
       {bulkParam === "true" && reportsParam ? (
-        <BulkPrintContent reportsParam={reportsParam} ctx={ctx} />
+        <BulkPrintContent reportsParam={reportsParam} ctx={ctx} columnsOf={columnsOf} />
       ) : wamView && isGroupKnockout(tournament) ? (
         <GroupTrees tournamentId={id} group={wamView.selected} />
       ) : (
@@ -227,9 +244,14 @@ export default async function ReportsPage({
             mode: "single",
             round: selectedRound,
             roundData: selectedRoundData,
-            columns: activeColumns,
+            columns: columnsOf(reportType, activeColumns),
           })}
         </>
+      )}
+      {used.others.length > 0 && (bulkParam === "true" || isCustomizable(reportType) || reportType === "crosstable") && (
+        <p className="mt-3 text-xs text-muted-foreground" data-testid="rating-others">
+          {tT("ratingOthers", { players: used.others.join(", ") })}
+        </p>
       )}
       </div>
     </div>
@@ -239,9 +261,11 @@ export default async function ReportsPage({
 async function BulkPrintContent({
   reportsParam,
   ctx,
+  columnsOf,
 }: {
   reportsParam: string;
   ctx: ReportViewContext;
+  columnsOf: (type: string, columns: LayoutColumn[] | null) => LayoutColumn[] | undefined;
 }) {
   const entries = reportsParam.split(",").map((entry) => {
     const [type, roundStr] = entry.split(":");
@@ -259,7 +283,7 @@ async function BulkPrintContent({
           mode: "bulk",
           round: entry.round,
           roundData,
-          columns: undefined,
+          columns: columnsOf(entry.type, null),
         };
 
         return (

@@ -68,7 +68,7 @@ export function createClubTournament(input: { clubId: string; clubName: string; 
     }),
   );
   return db.$transaction(async (tx) => {
-    const tournament = await tx.tournament.create({ data: { ...data, createdById } as typeof data & { createdById: string } });
+    const tournament = await tx.tournament.create({ data: { ...data, createdById, sortStartRankAuto: false } as typeof data & { createdById: string } });
     await tx.tiebreakConfig.createMany({
       data: recommendedTiebreaksFor(tournament.type).map((tiebreakType, i) => ({ tournamentId: tournament.id, tiebreakType, priority: i + 1 })),
     });

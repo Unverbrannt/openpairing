@@ -1,3 +1,4 @@
+import type { LiveScope } from "@/lib/standings/live-rounds";
 import type {
   Prisma,
   PrismaClient,
@@ -57,9 +58,10 @@ export interface StageContext {
   /**
    * The table as it stands at this moment: the results already entered in
    * rounds not completed count too (`standings/live-rounds.ts`). For the
-   * preview of the next stage only; a transition never reads it.
+   * preview of the next stage only; a transition never reads it. A public
+   * view names the results it must not show yet.
    */
-  live?: boolean;
+  live?: boolean | LiveScope;
 }
 
 /**

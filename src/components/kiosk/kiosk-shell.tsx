@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveVersion } from "@/components/standings/live-refresher";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/i18n/use-format";
@@ -161,6 +162,9 @@ export function KioskShell({
     config.views.length,
     refresh,
   ]);
+
+  // Between two ticks a new result shows at once.
+  useLiveVersion(snapshotUrl(slugOrId, activeView) && `/api/public/tournaments/${slugOrId}/live-version`, null, () => void refresh(activeView, new AbortController().signal));
 
   // Clock tick (every minute is enough for the header time).
   useEffect(() => {

@@ -92,6 +92,7 @@ export function getTournamentTabs(options: TournamentTabsOptions): TournamentTab
 
   if (canAccessConfig) {
     tabs.push({ labelKey: "stages", path: "/stages" });
+    tabs.push({ labelKey: "announcement", path: "/announcement" });
     tabs.push({ labelKey: "media", path: "/media" });
     tabs.push({ labelKey: "backups", path: "/backups" });
   }

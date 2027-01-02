@@ -69,7 +69,7 @@ export function createWamStageEngine(): StageEngine {
 
     async rankStage(ctx: StageContext): Promise<StageRanking> {
       const upToRound = await lastCompletedStageRoundNumber(ctx);
-      const { groups, ungrouped = [] } = await calculateWamStandings(ctx.tournament.id, ctx.live ? { live: true } : { upToRound });
+      const { groups, ungrouped = [] } = await calculateWamStandings(ctx.tournament.id, ctx.live ? { live: ctx.live } : { upToRound });
       const ordered = [...groups].sort((a, b) => compareWamGroupNames(a.groupName, b.groupName));
       // The groups of the cut: the same function the conversion bounds the
       // cut with (src/lib/wam/cut-groups.ts) — labels with an active player.

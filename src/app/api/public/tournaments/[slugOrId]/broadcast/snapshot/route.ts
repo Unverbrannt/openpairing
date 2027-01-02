@@ -1,3 +1,4 @@
+import { visitorView } from "@/lib/broadcast/viewer";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { resolvePublicTournament } from "@/lib/public/resolve-tournament";
@@ -21,7 +22,9 @@ export const GET = route<Params>(LABEL, { ns: "common" }, async (request, { slug
     10,
   );
 
-  if (Number.isFinite(revParam)) {
+  const view = await visitorView(tournament.id);
+  // Delayed, the counter would tell that somebody just moved: the answer has a number of its own.
+  if (Number.isFinite(revParam) && view.cutoff === null) {
     const current = await db.tournament.findUniqueOrThrow({
       where: { id: tournament.id },
       select: { broadcastRevision: true },
@@ -34,7 +37,8 @@ export const GET = route<Params>(LABEL, { ns: "common" }, async (request, { slug
     }
   }
 
-  const snapshot = await getBroadcastSnapshot(tournament.id);
+  const snapshot = await getBroadcastSnapshot(tournament.id, view);
+  if (view.cutoff !== null && snapshot.revision === revParam) return new NextResponse(null, { status: 304, headers: { "Cache-Control": "no-store" } });
   return NextResponse.json(snapshot, {
     headers: { "Cache-Control": "no-store" },
   });

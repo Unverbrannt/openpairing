@@ -2,6 +2,7 @@ import { readRoundPhases } from "@/lib/round-phases/phases";
 import { requiredFields } from "@/lib/registration/requirements";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { byeRulesOf, offersByes } from "@/lib/byes/rules";
 import { db } from "@/lib/db";
 import { getTournamentAccess } from "@/lib/tournament-access";
 import { TournamentForm } from "@/components/tournament/tournament-form";
@@ -96,6 +97,8 @@ export default async function EditTournamentPage({
       fideRatingType: true,
       pointsForBye: true,
       pointsForRequestedBye: true,
+      byeRules: true,
+      byeRequestCutoffHours: true,
       matchPointsForBye: true,
       leagueLevel: true,
       promotionSlots: true,
@@ -448,6 +451,7 @@ export default async function EditTournamentPage({
           knockoutStageSystem={knockoutStageSystem}
           hasBracketRounds={hasBracketRounds}
           isTestCopy={tournament.isTestCopy}
+          byes={offersByes(tournament) ? { rules: byeRulesOf(tournament), cutoffHours: tournament.byeRequestCutoffHours } : null}
           readOnly={readOnly}
         />
       </div>

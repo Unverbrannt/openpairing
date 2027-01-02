@@ -1,3 +1,4 @@
+import { finishedRounds } from "@/test/mocks/rounds";
 import { describe, test, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/db", () => ({
@@ -141,9 +142,7 @@ describe("single-stage tournaments carry none of the new fields", () => {
     "standings snapshot with %j stage row(s)",
     async (stages) => {
       vi.mocked(db.stage.findMany).mockResolvedValue(stages as never);
-      vi.mocked(db.round.findMany).mockResolvedValue([
-        { roundNumber: 1 },
-      ] as never);
+      vi.mocked(db.round.findMany).mockImplementation(finishedRounds([{ roundNumber: 1 }]) as never);
 
       const snap = await getStandingsSnapshot("t1");
       for (const key of [

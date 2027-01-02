@@ -25,6 +25,11 @@ let translationMode: "keys" | "hostile" = "keys";
 const HOSTILE_TRANSLATION =
   "'Ein: sehr/langer \\ Titel? [mit] *allen* verbotenen Zeichen'";
 
+// What the rating columns are named after (src/lib/rating-lists/used-rating.ts): its own tests.
+vi.mock("@/lib/rating-lists/load-used-ratings", async () => {
+  const { usedRatings } = await vi.importActual<typeof import("@/lib/rating-lists/used-rating")>("@/lib/rating-lists/used-rating");
+  return { loadUsedRatings: async () => usedRatings([], { sortingDisplay: "NATIONAL_RATING", fideRatingType: null }) };
+});
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns?: string) => {
     return (key: string, values?: Record<string, unknown>) =>

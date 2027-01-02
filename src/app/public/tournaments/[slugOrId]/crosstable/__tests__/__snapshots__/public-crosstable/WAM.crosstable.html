@@ -5,6 +5,7 @@
 <a href="/public/tournaments/char-open/crosstable" aria-current="page" class="bg-chip on">reports.crosstable</a>
 <a href="/public/tournaments/char-open/crosstable?view=progress" class="bg-chip ">reports.progressTable</a>
 </nav>
+<p data-testid="table-status" aria-live="polite" style="margin:0 0 12px;font-weight:600">standings.afterRound{&quot;round&quot;:2}</p>
 <div class="flex flex-wrap items-center gap-2 print:hidden" style="margin-bottom:14px" data-testid="wam-group-bar">
 <label class="flex items-center gap-2 text-sm font-medium">player.group<select class="bg-select" data-testid="wam-group-select">
 <option value="" selected="">player.allGroups</option>
@@ -23,7 +24,7 @@
 <tr>
 <th class="rank">#</th>
 <th>common.name</th>
-<th class="right">tournament.ratingHeaderShortFide{&quot;fideType&quot;:&quot;FIDE_STANDARD&quot;}</th>
+<th class="right">tournament.ratingHeaderShortFide{&quot;fideType&quot;:&quot;NATIONAL&quot;}</th>
 <th class="right">standings.pts</th>
 <th class="center" style="width:34px">1</th>
 <th class="center" style="width:34px">2</th>
@@ -31,7 +32,7 @@
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr data-live-row="p1">
 <td class="num">1</td>
 <td style="font-weight:500;white-space:nowrap">Alpha, Anna</td>
 <td class="num right" style="color:var(--bg-muted)">2105</td>
@@ -41,7 +42,7 @@
 </td>
 <td class="num center">1</td>
 </tr>
-<tr>
+<tr data-live-row="p3">
 <td class="num">2</td>
 <td style="font-weight:500;white-space:nowrap">Gamma, Gerd</td>
 <td class="num right" style="color:var(--bg-muted)">1950</td>
@@ -51,7 +52,7 @@
 <td class="num center" style="background:var(--bg-bg2);color:var(--bg-muted)">X</td>
 <td class="num center">1</td>
 </tr>
-<tr>
+<tr data-live-row="p2">
 <td class="num">3</td>
 <td style="font-weight:500;white-space:nowrap">Beta, Bernd</td>
 <td class="num right" style="color:var(--bg-muted)">2010</td>
@@ -73,7 +74,7 @@
 <tr>
 <th class="rank">#</th>
 <th>common.name</th>
-<th class="right">tournament.ratingHeaderShortFide{&quot;fideType&quot;:&quot;FIDE_STANDARD&quot;}</th>
+<th class="right">tournament.ratingHeaderShortFide{&quot;fideType&quot;:&quot;NATIONAL&quot;}</th>
 <th class="right">standings.pts</th>
 <th class="center" style="width:34px">1</th>
 <th class="center" style="width:34px">2</th>
@@ -81,7 +82,7 @@
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr data-live-row="p4">
 <td class="num">1</td>
 <td style="font-weight:500;white-space:nowrap">Delta, Dora</td>
 <td class="num right" style="color:var(--bg-muted)">1800</td>
@@ -92,7 +93,7 @@
 <td class="num center">
 </td>
 </tr>
-<tr>
+<tr data-live-row="p5">
 <td class="num">2</td>
 <td style="font-weight:500;white-space:nowrap">Epsilon, Emil</td>
 <td class="num right" style="color:var(--bg-muted)">1700</td>
@@ -102,7 +103,7 @@
 <td class="num center" style="background:var(--bg-bg2);color:var(--bg-muted)">X</td>
 <td class="num center">-</td>
 </tr>
-<tr>
+<tr data-live-row="p6">
 <td class="num">3</td>
 <td style="font-weight:500;white-space:nowrap">Zeta, Zoe</td>
 <td class="num right" style="color:var(--bg-muted)">1600</td>

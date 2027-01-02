@@ -93,7 +93,7 @@ export async function recalculateBrackets(
           whitePlayer: { select: { name: true } },
           blackPlayer: { select: { name: true } },
           onlineGame: { select: { id: true } },
-          broadcastGame: { select: { id: true } },
+          broadcastGames: { select: { id: true } },
         },
       },
     },
@@ -114,7 +114,7 @@ export async function recalculateBrackets(
   // The matches of the two players in the last round kept, tiebreaks included.
   const clearedGames = kept.filter((r) => stepOf(r) === stop).flatMap((r) => r.pairings.filter((g) => isTheirs(g) && g.blackPlayerId !== null).map((g) => ({ ...g, round: r })));
   const lost = [...clearedGames, ...deleted.flatMap((r) => r.pairings)];
-  if (lost.some((g) => g.onlineGame || g.broadcastGame)) return "impossible";
+  if (lost.some((g) => g.onlineGame || g.broadcastGames.length > 0)) return "impossible";
 
   if (!request.accepted) {
     const names = [...new Set(lost.filter(isPlayed).map((g) => [g.whitePlayer.name, g.blackPlayer?.name ?? ""].sort().join(" – ")))];

@@ -23,6 +23,8 @@
  */
 import { describe, test, expect, vi, beforeEach } from "vitest";
 
+// Its own tests: src/lib/seeding/__tests__/auto-order.test.ts.
+vi.mock("@/lib/seeding/auto-order", async (orig) => ({ ...(await orig<object>()), keepStartingOrder: vi.fn(async () => new Map()) }));
 vi.mock("next/server", async () => (await import("./harness")).nextServerModule());
 vi.mock("@/lib/db", async () => (await import("./harness")).dbModule());
 vi.mock("@/lib/api-token/session", async () => (await import("./harness")).sessionModule());

@@ -94,8 +94,12 @@ describe("KioskPairingsView result column", () => {
     expect(resultCell(render(team(result, false)))).toBe(shown);
   });
 
-  it.each(["BYE", "HALF_POINT_BYE", "ZERO_POINT_BYE"])("an individual %s row shows BYE", (result) => {
-    expect(resultCell(render(individual(result, false)))).toBe("BYE");
+  it.each([
+    ["BYE", "kiosk.bye"],
+    ["HALF_POINT_BYE", "byes.label"],
+    ["ZERO_POINT_BYE", "byes.label"],
+  ])("an individual %s row shows %s", (result, label) => {
+    expect(resultCell(render(individual(result, false)))).toBe(label);
   });
 
   // A team bye's boards carry the tournament's bye result (BYE when a bye

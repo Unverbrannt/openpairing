@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getTranslations } from "next-intl/server";
@@ -60,6 +61,7 @@ export const POST = route<Params>(
     // Out of every following round; the arbiter sees it at the running game.
     await withdrawPlayer(tournament.id, player.id, body.reason, portalActor(email));
     await fillFreedPlaces(tournament.id);
+    await keepStartingOrder(tournament.id);
     return NextResponse.json({ ok: true });
   },
 );

@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { bulkPlayersSchema, remarkData } from "@/lib/validations/player";
@@ -117,6 +118,7 @@ export const POST = route<Params>(
       return created;
     }, ROUND_WRITE_TX);
 
+    await keepStartingOrder(id);
     const notice = await noticePayload(decision.notice, id);
     return NextResponse.json(
       { imported: result.count, ...(lateEntry ? { missedRounds, notice } : {}) },

@@ -1,6 +1,7 @@
 "use client";
 
 import { Tag } from "@/components/board-grid/tag";
+import { AutoEntered } from "./auto-entered";
 import { useTranslations } from "next-intl";
 import {
   Select,
@@ -222,6 +223,7 @@ export function TeamMatchCard({
                         </Tag>
                       </span>
                     )}
+                    <AutoEntered game={bp.broadcastGame} />
                   </td>
                   <td className="py-1.5">
                     {!isBye &&

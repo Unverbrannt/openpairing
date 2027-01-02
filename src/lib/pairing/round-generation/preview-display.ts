@@ -26,6 +26,7 @@ export interface PreviewPairing {
   id: string;
   boardNumber: number;
   result: string;
+  byeRequested?: boolean;
   isManual: boolean;
   koBracketSlot: number | null;
   koMatchNumber: number | null;
@@ -127,6 +128,7 @@ export async function buildPreviewDisplay(
     id: `${prefix}-${index + 1}`,
     boardNumber: p.boardNumber,
     result: p.result,
+    ...(p.byeRequested != null ? { byeRequested: p.byeRequested } : {}),
     isManual: p.isManual ?? false,
     koBracketSlot: p.koBracketSlot ?? null,
     koMatchNumber: p.koMatchNumber ?? null,

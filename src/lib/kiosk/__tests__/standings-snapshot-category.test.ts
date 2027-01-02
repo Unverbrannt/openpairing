@@ -1,4 +1,5 @@
 /// <reference types="vitest/globals" />
+import { finishedRounds } from "@/test/mocks/rounds";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/db", () => ({
@@ -63,7 +64,7 @@ describe("getStandingsSnapshot with categoryId", () => {
       fideRatingType: "NONE",
       sortingDisplay: "NATIONAL",
     } as never);
-    mockRounds.mockResolvedValue([{ roundNumber: 3 }] as never);
+    mockRounds.mockImplementation(finishedRounds([{ roundNumber: 3 }]) as never);
   });
 
   it("returns only players matching the category", async () => {

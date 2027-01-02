@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { deleteSheetsOf } from "@/lib/score-sheets/store";
 import { isTeamSystem } from "@/lib/tournament-types";
 import { NextResponse } from "next/server";
@@ -220,9 +221,10 @@ export const POST = route<Params>(
       return { player: created, changes };
     });
 
+    const ranks = await keepStartingOrder(id);
     const notice = await noticePayload(decision?.notice ?? null, id);
     return NextResponse.json(
-      { ...player, ...(lateEntry ? { missedRounds: changes, notice } : {}) },
+      { ...player, startingRank: ranks.get(player.id) ?? player.startingRank, ...(lateEntry ? { missedRounds: changes, notice } : {}) },
       { status: 201 },
     );
   },

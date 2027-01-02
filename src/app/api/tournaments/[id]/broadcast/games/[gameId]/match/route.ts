@@ -1,3 +1,6 @@
+import { settleRecognised } from "@/lib/broadcast/auto-results";
+import { endOf } from "@/lib/broadcast/outcome";
+import { keepStates } from "@/lib/broadcast/states";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
@@ -23,13 +26,13 @@ export const POST = route<Params>(
 
     const game = await db.broadcastGame.findFirst({
       where: { id: gameId, round: { tournamentId: id } },
-      select: { id: true, roundId: true, resultTag: true, pairingId: true, boardPairingId: true },
+      select: { id: true, roundId: true, pairingId: true, boardPairingId: true, gameNo: true },
     });
     if (!game) {
       return NextResponse.json({ error: tE("broadcastGameNotFound") }, { status: 404 });
     }
 
-    const { pairingId, boardPairingId } = await parseBody(request, broadcastManualMatchSchema, {
+    const { pairingId, boardPairingId, gameNo = 1 } = await parseBody(request, broadcastManualMatchSchema, {
       ns: "apiError",
       key: "validationFailed",
     });
@@ -47,7 +50,7 @@ export const POST = route<Params>(
         return NextResponse.json({ error: tE("broadcastPairingNotFound") }, { status: 400 });
       }
       const taken = await db.broadcastGame.findFirst({
-        where: { pairingId, id: { not: gameId } },
+        where: { pairingId, gameNo, id: { not: gameId } },
         select: { id: true },
       });
       if (taken) {
@@ -81,12 +84,22 @@ export const POST = route<Params>(
       if ((await lockRound(tx, game.roundId)) === null) {
         exit(NextResponse.json({ error: tE("broadcastGameNotFound") }, { status: 404 }));
       }
+      // The new pairing's result decides anew whether the game is over (settleRecognised below).
+      const now = new Date();
+      const before = await tx.broadcastGame.findUniqueOrThrow({ where: { id: gameId } });
+      const over = linked && before.resultTag !== null;
+      await keepStates(tx, [before], now);
       const row = await tx.broadcastGame.update({
         where: { id: gameId },
         data: {
           pairingId,
           boardPairingId,
-          status: !linked ? "UNMATCHED" : game.resultTag ? "FINISHED" : "LIVE",
+          gameNo: pairingId ? gameNo : 1,
+          status: !linked ? "UNMATCHED" : over ? "FINISHED" : "LIVE",
+          officialTag: null,
+          answeredTag: null,
+          endedAt: endOf(over, before.endedAt, now),
+          stateAt: now,
           lastError: null,
         },
         select: { id: true, status: true, pairingId: true, boardPairingId: true },
@@ -101,14 +114,15 @@ export const POST = route<Params>(
           actor: userActor(session),
           type: "BROADCAST_GAME_MATCHED",
           entity: { type: "BroadcastGame", id: gameId },
-          before: { pairingId: game.pairingId, boardPairingId: game.boardPairingId },
-          after: { pairingId, boardPairingId },
+          before: { pairingId: game.pairingId, boardPairingId: game.boardPairingId, gameNo: game.gameNo },
+          after: { pairingId, boardPairingId, gameNo },
         },
         tx,
       );
       return row;
     });
 
+    await settleRecognised(id);
     return NextResponse.json(updated);
   },
 );

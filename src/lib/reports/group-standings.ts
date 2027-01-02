@@ -20,7 +20,7 @@ export async function loadGroupStandings(
   if (isSystem(system, "WAM")) {
     const { groups } = await calculateWamStandings(
       tournamentId,
-      round === undefined ? {} : { upToRound: round },
+      { ...(round === undefined ? {} : { upToRound: round }), ...(group.scope.live ? { live: group.scope.live } : {}) },
     );
     // A label the WAM tables do not know (its players' groups changed since
     // the scopes were read) is an empty table, the WAM tables' preview order.

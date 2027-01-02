@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FenDiagram } from "@/components/chess960/fen-diagram";
+import { AnimatedBoard } from "@/components/chess960/animated-board";
 import { replayGame } from "@/lib/broadcast/replay";
 import { formatClock } from "@/lib/broadcast/clock";
 
@@ -16,6 +16,8 @@ export interface GameViewerProps {
   status: "LIVE" | "FINISHED" | "UNMATCHED";
   whiteClockSec: number | null;
   blackClockSec: number | null;
+  /** Nothing arrives any more: the last position stays. */
+  interrupted?: boolean;
 }
 
 /**
@@ -31,9 +33,11 @@ export function GameViewer({
   status,
   whiteClockSec,
   blackClockSec,
+  interrupted = false,
 }: GameViewerProps) {
   const t = useTranslations("broadcast");
   const replay = useMemo(() => replayGame(pgn), [pgn]);
+  const trail = useMemo(() => [replay.startFen, ...replay.plies.map((p) => p.fen)], [replay]);
   // ply = number of half-moves shown; -1 follows the live tip, so a poll
   // update appending moves keeps the viewer pinned only when it was there.
   const [ply, setPly] = useState(-1);
@@ -64,9 +68,11 @@ export function GameViewer({
       data-testid="broadcast-game-viewer"
     >
       <div className="space-y-2">
+        {interrupted && <p role="status" className="text-sm font-medium">{t("connectionLost")}</p>}
         <PlayerBar name={blackName} clockSec={blackClockSec} toMove={isToMove(fen, "b", status)} />
-        <FenDiagram
+        <AnimatedBoard
           fen={fen}
+          trail={trail}
           size="100%"
           className="h-auto w-full max-w-[480px]"
           highlightSquares={[current?.from, current?.to].filter((x): x is string => !!x)}

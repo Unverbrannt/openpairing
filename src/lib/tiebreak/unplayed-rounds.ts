@@ -82,6 +82,11 @@ function buildIndex(ctx: TournamentContext): UnplayedIndex {
         (p) => p.whitePlayerId === playerId || p.blackPlayerId === playerId,
       );
       const cutoff = ctx.creditCutoffs?.get(playerId);
+      if (!pairing && round.openIds?.has(playerId)) {
+        // Still being played: counts once it is over.
+        list.push({ kind: "none" });
+        continue;
+      }
       if (!pairing) {
         // Not paired: no round in a schedule; a zero-point bye in Swiss (16.1.1).
         list.push(
@@ -102,8 +107,10 @@ function buildIndex(ctx: TournamentContext): UnplayedIndex {
         }
         // A pairing-allocated / full-point bye (16.2.1) unless it is a half- or
         // zero-point bye, or a bye a withdrawal left without points.
+        // (The system's bye stays one when the tournament gives less than a point for it.)
         const requested =
-          pairing.result === "HALF_POINT_BYE" || pairing.result === "ZERO_POINT_BYE" || points === 0;
+          ((pairing.result === "HALF_POINT_BYE" || pairing.result === "ZERO_POINT_BYE") && pairing.byeRequested !== false) ||
+          (points === 0 && pairing.byeRequested !== false);
         list.push({
           kind: "unplayed",
           points,

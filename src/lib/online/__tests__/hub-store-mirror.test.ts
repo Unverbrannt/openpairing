@@ -78,7 +78,7 @@ describe("mirror", () => {
         findFirst: vi.fn(async () => existingSource),
         create: vi.fn(async () => ({ id: "src-new" })),
       },
-      broadcastGame: { upsert: vi.fn(async () => ({})) },
+      broadcastGame: { findFirst: vi.fn(async () => null), upsert: vi.fn(async () => ({})) },
     };
   }
 

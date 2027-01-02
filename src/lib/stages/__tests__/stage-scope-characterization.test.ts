@@ -45,7 +45,10 @@ import { describe, test, expect, vi, beforeEach } from "vitest";
  * Players p1–p4 (p4 withdrawn), teams t1–t3 (t3 withdrawn).
  */
 
+// The comparison with the round before is another call of the same calculator (rank-changes.test.ts).
+vi.mock("@/lib/standings/rank-changes", () => ({ NO_CHANGES: new Map(), loadRankChanges: async () => new Map() }));
 vi.mock("@/components/survey/survey-card", () => ({ SurveyCard: () => null }));
+vi.mock("@/components/announcement/announcement-card", () => ({ AnnouncementCard: () => null }));
 vi.mock("@/lib/db", async () => ({ db: (await import("@/test/server-page")).createDbStub() }));
 vi.mock("next/navigation", async () => (await import("@/test/server-page")).nextNavigationMock());
 vi.mock("@/lib/tiebreak/calculator", async () => ({

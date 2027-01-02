@@ -333,13 +333,13 @@ Path shorthand: `T` = `/api/tournaments/{id}`, `R` = `T/rounds/{roundNumber}`, `
 
 | Tool | Tier | Profile | REST | Description |
 |---|---|---|---|---|
-| `list_broadcast_sources` | read | full | `GET T/broadcast/sources` | Live-broadcast sources of a tournament (PGN_URL polling, LIVECHESS, PGN_UPLOAD): kind, status (ACTIVE/PAUSED/ERROR), url, pollSeconds, round scope, board mappi… |
-| `create_broadcast_source` | write | full | `POST T/broadcast/sources` | Add a broadcast source: PGN_URL (http(s) URL polled every pollSeconds) or LIVECHESS (ws:// address or host:port; the response carries the venue-relay ingest to… |
+| `list_broadcast_sources` | read | full | `GET T/broadcast/sources` | Live-broadcast sources of a tournament (PGN_URL polling, LIVECHESS, PGN_UPLOAD, LOCAL_FOLDER = a folder on the arbiter's computer, pushed by their browser): ki… |
+| `create_broadcast_source` | write | full | `POST T/broadcast/sources` | Add a broadcast source: PGN_URL (http(s) URL polled every pollSeconds) or LIVECHESS (DGT LiveChess: host:port, its viewer or web service URL; localhost = read… |
 | `update_broadcast_source` | write | full | `PATCH T/broadcast/sources/{sourceId}` | Change a broadcast source (only the given fields): url, pollSeconds, roundId, boardMapping {offset, manual}, suggestResults, or status ACTIVE/PAUSED to resume/… |
 | `delete_broadcast_source` | destructive | full | `DELETE T/broadcast/sources/{sourceId}` | DESTRUCTIVE: delete a broadcast source together with all games ingested from it. |
 | `list_broadcast_games` | read | full | `GET T/broadcast/games` | Ingested broadcast games (optionally for one round by its round id): status (UNMATCHED/LIVE/FINISHED), moves, result tag, venue board, clocks, White/Black name… |
 | `match_broadcast_game` | write | full | `POST T/broadcast/games/{gameId}/match` | Link an ingested game to a pairing of the same round: pairingId (individual types) or boardPairingId (team types), never both; both null clears the link. |
-| `test_broadcast_connection` | write | full | `POST T/broadcast/test-connection` | Try to reach a DGT LiveChess address (ws(s):// URL or host:port, 5 s timeout) without saving anything; returns the connection result. |
+| `test_broadcast_connection` | write | full | `POST T/broadcast/test-connection` | Try to reach a DGT LiveChess address (as in create_broadcast_source, 5 s timeout) from the server without saving anything; returns the connection result. |
 | `upload_broadcast_pgn` | write | full | `POST T/broadcast/upload` | Ingest PGN text (one or more games, ≤ 2 MB) into the tournament's PGN_UPLOAD source (created on first upload). |
 
 #### Images (3)

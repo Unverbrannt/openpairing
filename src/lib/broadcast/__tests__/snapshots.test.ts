@@ -1,3 +1,4 @@
+import { LIVE_VIEW } from "@/lib/broadcast/view";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/db", () => ({
@@ -40,7 +41,7 @@ beforeEach(() => {
 describe("getBroadcastSnapshot", () => {
   it("returns the tournament name and broadcastRevision", async () => {
     mockGames.mockResolvedValue([]);
-    const snap = await getBroadcastSnapshot("t1");
+    const snap = await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(snap.tournamentName).toBe("Spring Open");
     expect(snap.revision).toBe(7);
     expect(snap.games).toEqual([]);
@@ -48,7 +49,7 @@ describe("getBroadcastSnapshot", () => {
 
   it("handles a tournament with zero broadcast games (no rows yet)", async () => {
     mockGames.mockResolvedValue([]);
-    const snap = await getBroadcastSnapshot("t1");
+    const snap = await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(snap.games).toEqual([]);
     expect(snap.updatedAt).toEqual(expect.any(String));
   });
@@ -62,7 +63,7 @@ describe("getBroadcastSnapshot", () => {
         },
       }),
     ] as never);
-    const snap = await getBroadcastSnapshot("t1");
+    const snap = await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(snap.games[0].whiteName).toBe("Anderson, Paul");
     expect(snap.games[0].blackName).toBe("Bergmann, Klara");
   });
@@ -77,14 +78,19 @@ describe("getBroadcastSnapshot", () => {
         },
       }),
     ] as never);
-    const snap = await getBroadcastSnapshot("t1");
+    const snap = await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(snap.games[0].whiteName).toBe("Costa, Maria");
     expect(snap.games[0].blackName).toBe("Diaz, Ines");
   });
 
-  it("falls back to the stored PGN tags when unmatched (no pairing/boardPairing link)", async () => {
+  it("leaves out boards nobody plays on, and those no pairing has", async () => {
+    mockGames.mockResolvedValue([baseGame({ id: "a", moveCount: 0 }), baseGame({ id: "b", status: "UNMATCHED" }), baseGame({ id: "c", boardState: "OFF" }), baseGame({ id: "d" })] as never);
+    expect((await getBroadcastSnapshot("t1", LIVE_VIEW)).games.map((g) => g.id)).toEqual(["d"]);
+  });
+
+  it("falls back to the stored PGN tags (no pairing/boardPairing link)", async () => {
     mockGames.mockResolvedValue([baseGame({})] as never);
-    const snap = await getBroadcastSnapshot("t1");
+    const snap = await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(snap.games[0].whiteName).toBe("Fallback White");
     expect(snap.games[0].blackName).toBe("Fallback Black");
   });
@@ -93,7 +99,7 @@ describe("getBroadcastSnapshot", () => {
     mockGames.mockResolvedValue([
       baseGame({ pgn: '[Result "*"]\n\n1. e4 *' }),
     ] as never);
-    const snap = await getBroadcastSnapshot("t1");
+    const snap = await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(snap.games[0].whiteName).toBe("?");
     expect(snap.games[0].blackName).toBe("?");
   });
@@ -101,7 +107,7 @@ describe("getBroadcastSnapshot", () => {
   it("passes through status, board number and clocks verbatim (no re-derivation)", async () => {
     mockGames.mockResolvedValue([
       baseGame({
-        status: "UNMATCHED",
+        status: "FINISHED",
         venueBoard: 3,
         whiteClockSec: 120,
         blackClockSec: null,
@@ -109,9 +115,10 @@ describe("getBroadcastSnapshot", () => {
         moveCount: 42,
       }),
     ] as never);
-    const snap = await getBroadcastSnapshot("t1");
+    const snap = await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(snap.games[0]).toMatchObject({
-      status: "UNMATCHED",
+      status: "FINISHED",
+      phase: "finished",
       venueBoard: 3,
       whiteClockSec: 120,
       blackClockSec: null,
@@ -126,14 +133,14 @@ describe("getBroadcastSnapshot", () => {
       baseGame({ id: "g1", lastMoveAt: when }),
       baseGame({ id: "g2", lastMoveAt: null }),
     ] as never);
-    const snap = await getBroadcastSnapshot("t1");
+    const snap = await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(snap.games[0].lastMoveAt).toBe(when.toISOString());
     expect(snap.games[1].lastMoveAt).toBeNull();
   });
 
   it("queries games scoped to the tournament via round.tournamentId, ordered by round then venue board", async () => {
     mockGames.mockResolvedValue([]);
-    await getBroadcastSnapshot("t1");
+    await getBroadcastSnapshot("t1", LIVE_VIEW);
     expect(mockGames).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { round: { tournamentId: "t1" } },

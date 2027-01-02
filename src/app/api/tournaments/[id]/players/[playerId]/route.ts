@@ -1,3 +1,4 @@
+import { keepStartingOrder } from "@/lib/seeding/auto-order";
 import { deleteSheetsOf } from "@/lib/score-sheets/store";
 import { NextResponse } from "next/server";
 import { isLineupDivision } from "@/lib/league/lineup-mode";
@@ -190,7 +191,8 @@ export const PUT = route<Params>(
       return updated;
     });
 
-    return NextResponse.json(player);
+    const ranks = await keepStartingOrder(id);
+    return NextResponse.json({ ...player, startingRank: ranks.get(playerId) ?? player.startingRank });
   },
 );
 
@@ -351,15 +353,16 @@ export const PATCH = route<Params>(
     });
     // Before the start a withdrawn player frees a place.
     if (body.active === false) await fillFreedPlaces(id);
+    const startingRank = (await keepStartingOrder(id)).get(playerId) ?? player.startingRank;
 
     // Reinstated while a Swiss round is paired: the round was paired without
     // them. The answer says so (REINSTATED_OPEN_ROUND), as an add does for a
     // late entrant (Altbach FINDING-13).
     if (reinstated) {
       const notice = await noticePayload(await loadReinstatedNotice(id, playerId), id);
-      return NextResponse.json({ ...player, notice });
+      return NextResponse.json({ ...player, startingRank, notice });
     }
-    return NextResponse.json(player);
+    return NextResponse.json({ ...player, startingRank });
   },
 );
 
@@ -441,6 +444,7 @@ export const DELETE = route<Params>(
 
     await deleteSheetsOf(id, [playerId]);
     await fillFreedPlaces(id);
+    await keepStartingOrder(id);
     return NextResponse.json({ success: true });
   },
 );

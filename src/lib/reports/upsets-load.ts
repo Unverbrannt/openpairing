@@ -3,6 +3,8 @@
  * single games of encounters and the boards of team matches included. Reads
  * through `db`. `publicView`: a team result the director holds back is left out.
  */
+import { visitorView } from "@/lib/broadcast/viewer";
+import { withheldResults, withoutWithheld } from "@/lib/broadcast/withheld";
 import { db } from "@/lib/db";
 import { expandEncounter } from "@/lib/encounter/single-games";
 import { buildKoRoundLabel, doubleElimLabels } from "@/lib/knockout";
@@ -39,6 +41,7 @@ export async function loadUpsets(tournamentId: string, t: KoTranslator, { public
 
 async function loadGames(tournamentId: string, order: number, stage: string | null, t: KoTranslator, publicView: boolean): Promise<UpsetGame[]> {
   const DECIDED = { in: ["WHITE_WIN", "BLACK_WIN"] as ("WHITE_WIN" | "BLACK_WIN")[] };
+  const withheld = publicView ? await withheldResults(await visitorView(tournamentId), { tournamentId }) : new Set<string>();
   const [tournament, rounds] = await Promise.all([
     db.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { koTotalRounds: true, koBracketFormat: true } }),
     db.round.findMany({
@@ -64,7 +67,7 @@ async function loadGames(tournamentId: string, order: number, stage: string | nu
     }),
   ]);
 
-  const boards = rounds.flatMap((r) => r.teamPairings.flatMap((m) => m.boardPairings.map((b) => ({ ...b, roundNumber: r.roundNumber, status: m.reportStatus }))));
+  const boards = rounds.flatMap((r) => r.teamPairings.flatMap((m) => m.boardPairings.filter((b) => !withheld.has(b.id)).map((b) => ({ ...b, roundNumber: r.roundNumber, status: m.reportStatus }))));
   const shown = publicView ? await publicBoardsOf(tournamentId, boards, (b) => b.status) : boards;
   const label = new Map(
     rounds.map((r) => [r.roundNumber, r.koBracketType ? buildKoRoundLabel(r, tournament.koTotalRounds ?? (r.koRoundIndex ?? 0) + 1, t, doubleElimLabels(tournament)) : String(r.roundNumber)]),
@@ -75,7 +78,7 @@ async function loadGames(tournamentId: string, order: number, stage: string | nu
   return [
     ...rounds.flatMap((r) =>
       r.pairings.flatMap((p) =>
-        expandEncounter(p).map((g, i) => ({
+        expandEncounter(withoutWithheld(p, withheld)).map((g, i) => ({
           id: `${p.id}-${i}`,
           tournamentId,
           roundNumber: at(r.roundNumber),

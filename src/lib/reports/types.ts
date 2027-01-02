@@ -13,6 +13,12 @@ export interface ReportTournamentInfo {
   dateFrom: Date | null;
   dateTo: Date | null;
   location: string | null;
+  /** What the rating columns hold ("FIDE Rapid"); absent when nobody is rated. */
+  ratingName?: string;
+  /** The tournament's FIDE list: the columns of FIDE numbers only. */
+  fideListName?: string;
+  /** Who has a number from another list (Excel). */
+  ratingNote?: string;
 }
 
 /** One player card: built by the reports page view and the Excel export. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { useByeLabel } from "@/components/byes/use-bye-label";
 import { useFormatter, useTranslations } from "next-intl";
 import { renderStageRoundLabel } from "@/lib/stages/round-label";
 import { Tag } from "@/components/board-grid/tag";
@@ -60,6 +61,7 @@ function IndividualTable({
   showSp?: boolean;
 }) {
   const t = useTranslations("kiosk");
+  const byeOf = useByeLabel(t("bye"));
   return (
     <table className="bg-table" data-testid={testId} style={{ fontSize: "1.375rem" }}>
       <thead>
@@ -89,7 +91,7 @@ function IndividualTable({
                 className="num center"
                 style={{ ...CELL, fontWeight: 600, color: cellColor, textAlign: "center" }}
               >
-                {p.blackPlayer ? (p.encounterScore ?? formatKioskResult(p.result)) : "BYE"}
+                {p.blackPlayer ? (p.encounterScore ?? formatKioskResult(p.result)) : byeOf(p)}
                 {p.liveGame?.live && (
                   <span style={{ marginLeft: 8 }}>
                     <Tag variant="live" dot>

@@ -8,6 +8,8 @@ import { requiredFields } from "@/lib/registration/requirements";
 import { countEntrants, mayChangeRegistration, registrationState, type RegistrationState } from "@/lib/registration/state";
 import { isTeamTournament } from "@/lib/tournament-types";
 import { FeeList } from "@/components/fees/fee-text";
+import { byeRulesOf, offersByes } from "@/lib/byes/rules";
+import { loadByeRounds, playerByeRounds } from "@/lib/byes/store";
 import { feeSettings } from "@/lib/fees/tiers";
 import { RegisterClient } from "./register-client";
 
@@ -43,6 +45,8 @@ export async function RegistrationSection({ tournament: row, invite }: { tournam
   const slugOrId = tournament.publicSlug || tournament.id;
   const back = `/public/tournaments/${slugOrId}${tournament.isInviteOnly && invite ? `?invite=${encodeURIComponent(invite)}` : ""}`;
   const fees = feeSettings(tournament);
+  const byeRules = byeRulesOf(tournament);
+  const byes = offersByes(tournament) ? { rules: byeRules, rounds: playerByeRounds(byeRules, await loadByeRounds(db, tournament), []) } : undefined;
   const facts = [
     tournament.registrationDeadline ? t("openUntil", { date: format.dateTime(tournament.registrationDeadline) }) : null,
     tournament.registrationMaxPlayers != null && !waitlist ? t("placesLeft", { count: tournament.registrationMaxPlayers - entrants }) : null,
@@ -82,6 +86,8 @@ export async function RegistrationSection({ tournament: row, invite }: { tournam
         inviteToken={tournament.isInviteOnly ? invite : undefined}
         teamRegistrationEnabled={isTeamTournament(tournament.type) && tournament.allowTeamRegistration}
         schoolTournament={tournament.isSchoolTournament}
+        fideList={tournament.fideRatingType}
+        byes={byes}
         consentInfo={{ privacyVersion: tournament.privacyVersion, rulesVersion: tournament.rulesVersion, rulesText: tournament.rulesText, rulesUrl: tournament.rulesUrl }}
       />
     </section>

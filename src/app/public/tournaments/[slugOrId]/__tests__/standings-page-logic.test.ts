@@ -1,3 +1,4 @@
+import { finishedRounds } from "@/test/mocks/rounds";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ReactElement } from "react";
 
@@ -26,7 +27,15 @@ import type { ReactElement } from "react";
  */
 
 const mockLoadChromeData = vi.fn();
+// What the rating columns are named after (src/lib/rating-lists/used-rating.ts): its own tests.
+vi.mock("@/lib/rating-lists/load-used-ratings", async () => {
+  const { usedRatings } = await vi.importActual<typeof import("@/lib/rating-lists/used-rating")>("@/lib/rating-lists/used-rating");
+  return { loadUsedRatings: async () => usedRatings([], { sortingDisplay: "NATIONAL_RATING", fideRatingType: null }) };
+});
+vi.mock("@/lib/broadcast/viewer", () => ({ visitorView: async () => ({ cutoff: null, delayMinutes: 0, undelayed: false }) }));
+vi.mock("@/lib/standings/live-version", () => ({ liveVersion: async () => "v1" }));
 vi.mock("@/components/survey/survey-card", () => ({ SurveyCard: () => null }));
+vi.mock("@/components/announcement/announcement-card", () => ({ AnnouncementCard: () => null }));
 vi.mock("@/lib/public/chrome-data", () => ({
   loadChromeData: (...a: unknown[]) => mockLoadChromeData(...a),
 }));
@@ -255,26 +264,28 @@ describe("PublicStandingsPage — no completed rounds (empty state)", () => {
 describe("PublicStandingsPage — completed-rounds path calls the calculator", () => {
   it("selects the IndividualStandingsTable sub-tree, which calls calculateStandings for the latest completed round", async () => {
     mockLoadChromeData.mockResolvedValue(baseChrome());
-    mockRoundFindMany.mockResolvedValue([
+    mockRoundFindMany.mockImplementation(finishedRounds([
       { roundNumber: 1 },
       { roundNumber: 2 },
-    ]);
+    ]));
     const el = await callPage();
     const table = findByTypeName(el, "IndividualStandingsTable");
     expect(table, "IndividualStandingsTable element not found in tree").toBeDefined();
     expect(table!.props.round).toBe(2);
     await table!.type(table!.props);
-    expect(mockCalculateStandings).toHaveBeenCalledTimes(1);
     expect(mockCalculateStandings).toHaveBeenCalledWith("t1", 2);
+    // The places after the round before, for the rank changes.
+    expect(mockCalculateStandings).toHaveBeenCalledWith("t1", 1);
+    expect(mockCalculateStandings).toHaveBeenCalledTimes(2);
   });
 
   it("an explicit ?round= overrides the default (latest completed) round", async () => {
     mockLoadChromeData.mockResolvedValue(baseChrome());
-    mockRoundFindMany.mockResolvedValue([
+    mockRoundFindMany.mockImplementation(finishedRounds([
       { roundNumber: 1 },
       { roundNumber: 2 },
       { roundNumber: 3 },
-    ]);
+    ]));
     const el = await callPage({ round: "1" });
     const table = findByTypeName(el, "IndividualStandingsTable");
     expect(table!.props.round).toBe(1);
@@ -286,7 +297,7 @@ describe("PublicStandingsPage — completed-rounds path calls the calculator", (
 describe("PublicStandingsPage — category param validation (IDOR guard)", () => {
   it("ignores a category id that does not belong to this tournament's category list", async () => {
     mockLoadChromeData.mockResolvedValue(baseChrome());
-    mockRoundFindMany.mockResolvedValue([{ roundNumber: 1 }]);
+    mockRoundFindMany.mockImplementation(finishedRounds([{ roundNumber: 1 }]));
     mockCategoryConfigFindMany.mockResolvedValue([{ id: "real-cat", name: "U18" }]);
     const el = await callPage({ category: "someone-elses-category-id" });
     const table = findByTypeName(el, "IndividualStandingsTable");
@@ -300,7 +311,7 @@ describe("PublicStandingsPage — category param validation (IDOR guard)", () =>
 
   it("accepts a category id that IS in this tournament's category list", async () => {
     mockLoadChromeData.mockResolvedValue(baseChrome());
-    mockRoundFindMany.mockResolvedValue([{ roundNumber: 1 }]);
+    mockRoundFindMany.mockImplementation(finishedRounds([{ roundNumber: 1 }]));
     mockCategoryConfigFindMany.mockResolvedValue([{ id: "real-cat", name: "U18" }]);
     const el = await callPage({ category: "real-cat" });
     const table = findByTypeName(el, "IndividualStandingsTable");

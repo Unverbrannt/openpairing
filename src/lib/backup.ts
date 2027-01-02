@@ -208,6 +208,7 @@ export function buildTournamentData(t: BackupRecord, rounds: unknown = []) {
     encounterSections: (t.encounterSections ?? null) as string | null,
     encounterInSchedule: (t.encounterInSchedule ?? false) as boolean,
     roundPhases: (t.roundPhases ?? null) as string | null,
+    byeRules: (t.byeRules ?? null) as string | null,
     koAllStartUpper: (t.koAllStartUpper ?? true) as boolean,
     koUpperStartCount: (t.koUpperStartCount ?? null) as number | null,
     koLowerStartCount: (t.koLowerStartCount ?? null) as number | null,

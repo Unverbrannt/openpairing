@@ -1,3 +1,4 @@
+import { broadcastFollowsResults } from "@/lib/broadcast/auto-results";
 import { NextResponse } from "next/server";
 import { requireTournamentAccess } from "@/lib/auth-helpers";
 import { db } from "@/lib/db";
@@ -134,6 +135,7 @@ export const PATCH = route<Params>(
       return roundCompletedBy(lockedRound, roundStatus);
     });
     await syncKoTiebreaks(id, submission.pairing.round.roundNumber);
+    await broadcastFollowsResults(id, submission.pairing.round.roundNumber);
     if (completed) fireNextRoundPaired(id, submission.pairing.round.roundNumber);
 
     return NextResponse.json({
